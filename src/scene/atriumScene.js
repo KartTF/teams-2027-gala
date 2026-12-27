@@ -1884,12 +1884,64 @@ export function createAtriumScene(container, options = {}) {
   screenGlowLight.position.set(0, 4.2, -33.8);
   theaterGroup.add(screenGlowLight);
 
-  // Sleek Modern Lounge Chairs + 7 Seated Technofocus Team Members Watching the Video!
+  // Sleek Modern Lounge Chairs + 7 Animated Seated Technofocus Team Members Watching the Video!
   const seatedMembers = [];
-  const createLoungeChairAndMember = ({ x, floorY, z, rotY, name, role, outfitHex, skinHex, style }) => {
+  const seatedHitMeshes = [];
+  const reactionSprites = [];
+  const reactionEmojis = ['🎉', '👏', '🔥', '🚀', '❤️', '✨'];
+  const reactionTexCache = reactionEmojis.map((emoji) => {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = '88px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  });
+
+  function spawnReactionBurst(origin, count = 1) {
+    for (let k = 0; k < count; k++) {
+      const tex = reactionTexCache[Math.floor(Math.random() * reactionTexCache.length)];
+      const spr = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+        })
+      );
+      spr.position.set(
+        origin.x + (Math.random() - 0.5) * 0.7,
+        origin.y + 1.85 + Math.random() * 0.3,
+        origin.z + (Math.random() - 0.5) * 0.5
+      );
+      const baseScale = 0.65 + Math.random() * 0.35;
+      spr.scale.set(baseScale, baseScale, 1);
+      theaterGroup.add(spr);
+      reactionSprites.push({
+        spr,
+        life: 0,
+        maxLife: 2.1 + Math.random() * 0.8,
+        speedY: 1.45 + Math.random() * 0.75,
+        swayPhase: Math.random() * Math.PI * 2,
+        baseX: spr.position.x,
+        baseScale,
+      });
+    }
+  }
+
+  let autoReactionTimer = 1.4;
+  let globalCheerTimer = 0;
+
+  const createLoungeChairAndMember = ({ x, floorY, z, rotY, name, role, outfitHex, skinHex, style, quote }) => {
     const unit = new THREE.Group();
     unit.position.set(x, floorY, z);
-    unit.rotation.y = rotY; // Faces -Z straight toward the cinema screen!
+    unit.rotation.y = rotY;
 
     // Modern dark-slate fluent lounge chair
     const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.09, 16), platinumMat);
@@ -1909,28 +1961,41 @@ export function createAtriumScene(container, options = {}) {
     chairTrim.position.set(0, 1.2, -0.39);
     unit.add(chairTrim);
 
-    // Side armrests
     [-0.42, 0.42].forEach((ax) => {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.62), slateMetalMat);
       arm.position.set(ax, 0.62, -0.04);
       unit.add(arm);
     });
 
-    // Seated team member avatar (local +Z points toward the screen!)
     const person = new THREE.Group();
     const oMat = new THREE.MeshStandardMaterial({ color: outfitHex, roughness: 0.38, metalness: 0.18 });
     const sMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.5, metalness: 0.06 });
     const hMat = new THREE.MeshStandardMaterial({ color: '#1b1d2b', roughness: 0.55 });
     const legMat = new THREE.MeshStandardMaterial({ color: '#1d2236', roughness: 0.45 });
 
-    // Torso seated upright leaning subtly back
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.2, 0.56, 16), oMat);
     torso.scale.set(1.05, 1, 0.78);
     torso.position.set(0, 0.82, -0.08);
     torso.rotation.x = -0.08;
     person.add(torso);
 
-    // Seated thighs forward (+Z) + shins down
+    // Sculpted Left & Right Animated Arms (so teammates clap, wave & cheer!)
+    const mkArm = (side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.25, 1.04, -0.06);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 0.4, 8), oMat);
+      upper.position.set(0, -0.18, 0.08);
+      upper.rotation.x = -0.42;
+      pivot.add(upper);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), sMat);
+      hand.position.set(0, -0.34, 0.18);
+      pivot.add(hand);
+      person.add(pivot);
+      return pivot;
+    };
+    const leftArm = mkArm(-1);
+    const rightArm = mkArm(1);
+
     [-0.11, 0.11].forEach((lx) => {
       const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.07, 0.44, 10), style === 'female' ? oMat : legMat);
       thigh.rotation.x = Math.PI / 2;
@@ -1946,7 +2011,6 @@ export function createAtriumScene(container, options = {}) {
       person.add(shoe);
     });
 
-    // Head tilted gently upward watching the giant screen
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), sMat);
     head.position.set(0, 1.28, -0.1);
     head.rotation.x = -0.14;
@@ -1964,7 +2028,6 @@ export function createAtriumScene(container, options = {}) {
       person.add(bun);
     }
 
-    // Subtle crisp floating nameplate
     const plate = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: createNameplateTexture(name, role),
@@ -1976,25 +2039,59 @@ export function createAtriumScene(container, options = {}) {
     plate.scale.set(1.72, 0.43, 1);
     unit.add(plate);
 
+    // Click hitbox so clicking any seated colleague makes them cheer & react!
+    const seatIdx = seatedMembers.length;
+    const hit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.55, 1.85, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hit.position.set(0, 0.95, 0);
+    hit.userData.seatIndex = seatIdx;
+    unit.add(hit);
+    seatedHitMeshes.push(hit);
+
     unit.add(person);
     theaterGroup.add(unit);
-    seatedMembers.push({ head, person, phase: Math.random() * Math.PI * 2 });
+    seatedMembers.push({
+      name,
+      role,
+      quote,
+      unit,
+      head,
+      person,
+      leftArm,
+      rightArm,
+      phase: seatIdx * 1.15,
+      cheerTimer: 0,
+      autoMode: seatIdx % 3, // 0=clap, 1=wave/cheer, 2=bop
+    });
   };
 
   // Row 1 (front row closer to screen at z = -29.8, facing screen at z = -38.4 -> rotY = Math.PI)
   [
-    { x: -3.8, z: -29.8, rotY: Math.PI + 0.18, name: 'Rohan', role: 'Engineering', outfitHex: '#5b5fc7', skinHex: '#c99368', style: 'male' },
-    { x: 0.0, z: -30.2, rotY: Math.PI, name: 'Meera', role: 'Design', outfitHex: '#147a94', skinHex: '#e8c29e', style: 'female' },
-    { x: 3.8, z: -29.8, rotY: Math.PI - 0.18, name: 'Vikram', role: 'Azure Cloud', outfitHex: '#272c40', skinHex: '#9c6842', style: 'male' },
+    { x: -3.8, z: -29.8, rotY: Math.PI + 0.18, name: 'Rohan', role: 'Engineering', outfitHex: '#5b5fc7', skinHex: '#c99368', style: 'male', quote: 'This 2027 Premiere looks incredible!!' },
+    { x: 0.0, z: -30.2, rotY: Math.PI, name: 'Meera', role: 'Design', outfitHex: '#147a94', skinHex: '#e8c29e', style: 'female', quote: 'Love the visuals and energy! Go Technofocus!' },
+    { x: 3.8, z: -29.8, rotY: Math.PI - 0.18, name: 'Vikram', role: 'Azure Cloud', outfitHex: '#272c40', skinHex: '#9c6842', style: 'male', quote: 'Big year ahead for Azure & AI in 2027!' },
   ].forEach((m) => createLoungeChairAndMember({ ...m, floorY: -0.3 }));
 
   // Row 2 (raised amphitheater riser at z = -26.4!)
   [
-    { x: -4.9, z: -26.2, rotY: Math.PI + 0.22, name: 'Neha', role: 'Copilot & AI', outfitHex: '#6f42b8', skinHex: '#f6dfcb', style: 'female' },
-    { x: -1.7, z: -26.5, rotY: Math.PI + 0.06, name: 'Arjun', role: 'M365', outfitHex: '#182b57', skinHex: '#c99368', style: 'male' },
-    { x: 1.7, z: -26.5, rotY: Math.PI - 0.06, name: 'Kavya', role: 'Power BI', outfitHex: '#5b5fc7', skinHex: '#e8c29e', style: 'female' },
-    { x: 4.9, z: -26.2, rotY: Math.PI - 0.22, name: 'Dev', role: 'SharePoint', outfitHex: '#147a94', skinHex: '#9c6842', style: 'male' },
+    { x: -4.9, z: -26.2, rotY: Math.PI + 0.22, name: 'Neha', role: 'Copilot & AI', outfitHex: '#6f42b8', skinHex: '#f6dfcb', style: 'female', quote: 'Huge applause to everyone who built 2026!' },
+    { x: -1.7, z: -26.5, rotY: Math.PI + 0.06, name: 'Arjun', role: 'M365', outfitHex: '#182b57', skinHex: '#c99368', style: 'male', quote: 'Happy New Year 2027 Team Technofocus!' },
+    { x: 1.7, z: -26.5, rotY: Math.PI - 0.06, name: 'Kavya', role: 'Power BI', outfitHex: '#5b5fc7', skinHex: '#e8c29e', style: 'female', quote: 'Best company celebration ever!' },
+    { x: 4.9, z: -26.2, rotY: Math.PI - 0.22, name: 'Dev', role: 'SharePoint', outfitHex: '#147a94', skinHex: '#9c6842', style: 'male', quote: 'Raising a cheer for our whole team!' },
   ].forEach((m) => createLoungeChairAndMember({ ...m, floorY: 0.12 }));
+
+  function triggerTheaterCheer() {
+    globalCheerTimer = 3.2;
+    seatedMembers.forEach((sm) => {
+      sm.cheerTimer = 2.6 + Math.random() * 0.9;
+      spawnReactionBurst(sm.unit.position, 2);
+    });
+    launchFirework(new THREE.Vector3(-5.2, 8.8, -37.2));
+    launchFirework(new THREE.Vector3(5.2, 9.2, -37.2));
+    onCelebrate?.();
+  }
 
   // Sweeping Indigo/Cyan Volumetric Sky Beams
   const skyBeams = [];
@@ -2437,6 +2534,21 @@ export function createAtriumScene(container, options = {}) {
     );
     raycaster.setFromCamera(ndc, camera);
 
+    // Did user click any seated theater team member to make them cheer & react?
+    if (seatedHitMeshes.length) {
+      const hit = raycaster.intersectObjects(seatedHitMeshes, false);
+      if (hit.length) {
+        const sm = seatedMembers[hit[0].object.userData.seatIndex];
+        if (sm) {
+          sm.cheerTimer = 2.8;
+          spawnReactionBurst(sm.unit.position, 3);
+          spawnPulse(sm.unit.position);
+          onColleagueGreet?.(sm.name, sm.role, sm.quote);
+          return;
+        }
+      }
+    }
+
     // Did user click the giant 3D Cinema Screen to toggle Play/Pause?
     if (raycaster.intersectObject(screenMesh, false).length > 0) {
       toggleVideoPlay();
@@ -2857,13 +2969,78 @@ export function createAtriumScene(container, options = {}) {
     ranjanaPlaque.aura.material.opacity = 0.28 + beatPulse * 0.18;
     akashPlaque.aura.material.opacity = 0.28 + beatPulse * 0.18;
 
-    // Gentle lively nodding motion on seated team members watching the TF 2027 video!
+    // Lively animated seated audience: clapping, cheering, waving, nodding & floating live reactions!
+    if (globalCheerTimer > 0) globalCheerTimer = Math.max(0, globalCheerTimer - dt);
+    autoReactionTimer -= dt;
+    if (autoReactionTimer <= 0 && seatedMembers.length > 0) {
+      const randMember = seatedMembers[Math.floor(Math.random() * seatedMembers.length)];
+      spawnReactionBurst(randMember.unit.position, 1);
+      autoReactionTimer = cameraMode === 'theater' ? 0.95 + Math.random() * 0.9 : 2.2 + Math.random() * 1.4;
+    }
+
     for (let i = 0; i < seatedMembers.length; i++) {
       const sm = seatedMembers[i];
-      sm.head.rotation.x = -0.14 + Math.sin(t * 2.2 + sm.phase) * 0.055;
-      sm.head.rotation.y = Math.sin(t * 0.8 + sm.phase * 1.5) * 0.08;
-      sm.person.position.y = Math.sin(t * 3.14 + sm.phase) * 0.015;
+      if (sm.cheerTimer > 0) sm.cheerTimer = Math.max(0, sm.cheerTimer - dt);
+      const cheering = sm.cheerTimer > 0 || globalCheerTimer > 0;
+
+      if (cheering) {
+        // Excited cheer: both arms high waving + rhythmic bounce!
+        const wave = Math.sin(t * 14 + sm.phase);
+        sm.leftArm.rotation.x = -2.45 + wave * 0.35;
+        sm.leftArm.rotation.z = -0.35 + wave * 0.25;
+        sm.rightArm.rotation.x = -2.45 - wave * 0.35;
+        sm.rightArm.rotation.z = 0.35 - wave * 0.25;
+        sm.person.position.y = Math.abs(Math.sin(t * 10 + sm.phase)) * 0.14;
+        sm.head.rotation.x = -0.22 + Math.sin(t * 9 + sm.phase) * 0.08;
+      } else if (sm.autoMode === 0) {
+        // Rhythmic applause clapping!
+        const clap = Math.abs(Math.sin(t * 8.5 + sm.phase));
+        sm.leftArm.rotation.x = -1.05;
+        sm.leftArm.rotation.z = -0.45 + clap * 0.42;
+        sm.rightArm.rotation.x = -1.05;
+        sm.rightArm.rotation.z = 0.45 - clap * 0.42;
+        sm.person.position.y = Math.sin(t * 6.283 + sm.phase) * 0.035;
+        sm.head.rotation.x = -0.14 + Math.sin(t * 4.2 + sm.phase) * 0.06;
+      } else if (sm.autoMode === 1) {
+        // Enthusiastic one-hand wave!
+        const wave = Math.sin(t * 7.5 + sm.phase);
+        sm.leftArm.rotation.x = -0.25;
+        sm.leftArm.rotation.z = -0.05;
+        sm.rightArm.rotation.x = -2.2;
+        sm.rightArm.rotation.z = 0.35 + wave * 0.38;
+        sm.person.position.y = Math.abs(Math.sin(t * 3.14 + sm.phase)) * 0.055;
+        sm.head.rotation.x = -0.15 + Math.sin(t * 3.2 + sm.phase) * 0.065;
+      } else {
+        // Energetic beat-bopping & leaning forward engaged with the video!
+        sm.leftArm.rotation.x = -0.35 + Math.sin(t * 6.28 + sm.phase) * 0.14;
+        sm.leftArm.rotation.z = -0.08;
+        sm.rightArm.rotation.x = -0.35 + Math.sin(t * 6.28 + sm.phase + 1.0) * 0.14;
+        sm.rightArm.rotation.z = 0.08;
+        sm.person.position.y = beatPulse * 0.075;
+        sm.head.rotation.x = -0.14 + beatPulse * 0.11;
+      }
+      sm.head.rotation.y = Math.sin(t * 1.15 + sm.phase * 1.5) * 0.14;
     }
+
+    // Update floating live emoji reactions above the theater audience
+    for (let i = reactionSprites.length - 1; i >= 0; i--) {
+      const r = reactionSprites[i];
+      r.life += dt;
+      const p = r.life / r.maxLife;
+      r.spr.position.y += r.speedY * dt;
+      r.spr.position.x = r.baseX + Math.sin(t * 3.2 + r.swayPhase) * 0.28;
+      const sc = r.baseScale * (p < 0.2 ? 0.6 + p * 2.2 : 1.04 - (p - 0.2) * 0.35);
+      r.spr.scale.set(sc, sc, 1);
+      r.spr.material.opacity = Math.max(0, 1 - Math.pow(p, 1.8));
+      if (r.life >= r.maxLife) {
+        theaterGroup.remove(r.spr);
+        r.spr.material.dispose();
+        reactionSprites.splice(i, 1);
+      }
+    }
+
+    // Subtle cinema screen illumination pulse across the theater
+    screenGlowLight.intensity = 26 + beatPulse * 12;
     tfRedAura.material.opacity = 0.5 + beatPulse * 0.42;
     tfRedAura.scale.set(3.2 + beatPulse * 0.85, 2.2 + beatPulse * 0.55, 1);
     tfCyanAura.material.opacity = 0.34 + beatPulse * 0.26;
@@ -3011,6 +3188,7 @@ export function createAtriumScene(container, options = {}) {
     launchFireworkShow,
     celebrate,
     enterTheaterMode,
+    triggerTheaterCheer,
     toggleVideoPlay,
     toggleVideoMute,
     pauseVideoAudio,
@@ -3039,6 +3217,7 @@ export function createAtriumScene(container, options = {}) {
       ranjanaPlaque.tex.dispose();
       akashPlaque.tex.dispose();
       tLabelTex.dispose();
+      reactionTexCache.forEach((tx) => tx.dispose());
       videoEl.pause();
       videoEl.src = '';
       videoTex.dispose();

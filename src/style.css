@@ -462,6 +462,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .theater-btn:hover { background: rgba(117, 224, 255, 0.2); border-color: var(--fluent-cyan); }
 .theater-btn-primary { background: linear-gradient(135deg, #6b70db, #4f52b2); border-color: transparent; }
+.theater-btn-cheer { background: linear-gradient(135deg, #ff3342, #7f4be8); border-color: rgba(255, 255, 255, 0.28); }
+.theater-btn-cheer:hover { filter: brightness(1.12); }
 
 .video-modal {
   position: fixed;

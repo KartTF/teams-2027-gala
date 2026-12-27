@@ -448,6 +448,12 @@ function initEvents() {
     }
   });
 
+  $('video-cheer-btn').addEventListener('click', () => {
+    sceneApi?.triggerTheaterCheer();
+    audioApi.playFireworkSound();
+    showToast('Standing ovation from the Technofocus team! 🎉');
+  });
+
   $('video-full-btn').addEventListener('click', () => {
     audioApi.setMuted(true);
     syncAudioUI();
