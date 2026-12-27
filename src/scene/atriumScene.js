@@ -1553,45 +1553,45 @@ export function createAtriumScene(container, options = {}) {
   textGeo.computeBoundingBox();
   const bb = textGeo.boundingBox;
   textGeo.translate(-(bb.max.x + bb.min.x) * 0.5, -bb.min.y, -(bb.max.z + bb.min.z) * 0.5);
-  // Clean Dark-Chrome / Obsidian faces + Glossy Glowing Technofocus Red 3D beveled sides (zero wireframe lines!)
+  // Pure Brushed Platinum faces + Sculpted 24K Gold beveled edges (zero wireframe lines!)
   const textFaceMat = new THREE.MeshStandardMaterial({
-    color: '#1b2036',
-    metalness: 0.94,
-    roughness: 0.14,
-    emissive: '#0a0e1f',
-    emissiveIntensity: 0.25,
+    color: '#e6ecf8',
+    metalness: 0.92,
+    roughness: 0.18,
+    emissive: '#1e2545',
+    emissiveIntensity: 0.18,
   });
 
   const textSideMat = new THREE.MeshStandardMaterial({
-    color: '#e61420',
-    emissive: '#ff1724',
-    emissiveIntensity: 0.72,
-    metalness: 0.58,
+    color: '#e5b33d',
+    emissive: '#784e08',
+    emissiveIntensity: 0.34,
+    metalness: 0.95,
     roughness: 0.18,
   });
 
-  // TextGeometry slot 0 = dark-chrome obsidian front/back; slot 1 = glossy Technofocus Red beveled sides
+  // TextGeometry slot 0 = pure brushed platinum front/back; slot 1 = sculpted 24K gold beveled sides
   const textMesh = new THREE.Mesh(textGeo, [textFaceMat, textSideMat]);
   textMesh.position.y = 0.42;
   monumentGroup.add(textMesh);
 
-  // Subtle soft crimson backlight halo behind 2027 so dark-chrome silhouette pops dramatically!
+  // Subtle warm champagne backlight halo behind 2027
   const monumentBackGlow = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: glowTex,
-      color: '#ff1f2b',
+      color: '#ffdf88',
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
-  monumentBackGlow.scale.set(12.8, 5.8, 1);
+  monumentBackGlow.scale.set(12.2, 5.4, 1);
   monumentBackGlow.position.set(0, 2.05, -0.75);
   monumentGroup.add(monumentBackGlow);
 
-  // Matching sleek Technofocus Red strip along the stage plinth
-  const pStripMat = new THREE.MeshBasicMaterial({ color: '#ff1f2b' });
+  // Matching sleek Champagne Gold plinth trim strip
+  const pStripMat = new THREE.MeshBasicMaterial({ color: '#e8c060' });
   pStrip.material = pStripMat;
 
   // Floating Glass & Platinum Technofocus Logo Sign hovering above 2027 with VFX!
@@ -3202,10 +3202,10 @@ export function createAtriumScene(container, options = {}) {
     skyBeams.forEach((b) => {
       b.mesh.rotation.z = b.baseRotZ + Math.sin(t * 0.68 + b.phase) * 0.2;
     });
-    textMesh.position.y = 0.42 + Math.sin(t * 1.1) * 0.08 + beatPulse * 0.03;
-    // Smooth breathing glow on the glossy Technofocus Red sides & soft backlight halo
-    textSideMat.emissiveIntensity = 0.56 + beatPulse * 0.44 + Math.sin(t * 1.8) * 0.14;
-    monumentBackGlow.material.opacity = 0.26 + beatPulse * 0.16;
+    textMesh.position.y = 0.42 + Math.sin(t * 1.1) * 0.08 + beatPulse * 0.025;
+    // Gentle luxury breathing shimmer on the sculpted 24K gold bevels
+    textSideMat.emissiveIntensity = 0.28 + beatPulse * 0.18 + Math.sin(t * 1.6) * 0.08;
+    monumentBackGlow.material.opacity = 0.14 + beatPulse * 0.08;
 
     logoSignGroup.position.y = 4.95 + Math.sin(t * 1.35 + 0.6) * 0.14;
     orbitRing1.rotation.z = t * 0.28;
