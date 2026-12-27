@@ -128,7 +128,7 @@ export function buildAdaptiveCardJson(details, shareUrl) {
             },
             {
               type: 'Action.OpenUrl',
-              title: 'Watch 2027 Video',
+              title: 'Watch 2027 Premiere',
               url: theaterUrl,
             },
           ],

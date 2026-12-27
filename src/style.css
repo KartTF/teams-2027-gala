@@ -415,8 +415,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .dock-btn:hover { background: rgba(255, 255, 255, 0.08); }
 .dock-btn-primary { background: linear-gradient(135deg, #6b70db, #4f52b2); color: #fff; font-weight: 600; }
-.dock-btn-video { background: linear-gradient(135deg, #ff2a34, #b8141c); color: #fff; font-weight: 600; box-shadow: 0 6px 18px rgba(255, 36, 46, 0.35); }
-.dock-btn-video:hover { background: linear-gradient(135deg, #ff454f, #d61c25); }
+.dock-btn-video {
+  background: linear-gradient(135deg, #ff2a34, #b8141c);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 20px rgba(255, 36, 46, 0.45);
+  animation: premierePulse 2.4s ease-in-out infinite;
+}
+.dock-btn-video:hover {
+  background: linear-gradient(135deg, #ff454f, #d61c25);
+  box-shadow: 0 8px 26px rgba(255, 62, 72, 0.65);
+}
+
+@keyframes premierePulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(255, 36, 46, 0.42); }
+  50% { box-shadow: 0 6px 28px rgba(255, 78, 86, 0.78), 0 0 12px rgba(117, 224, 255, 0.35); }
+}
 
 /* Theater Video Controls */
 .theater-controls {
