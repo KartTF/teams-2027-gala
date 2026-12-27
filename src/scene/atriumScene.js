@@ -678,6 +678,10 @@ function createKudosPlaqueTexture(item) {
 }
 
 function getFloorHeight(x, z) {
+  // Back-row theater amphitheater riser
+  if (Math.abs(x) < 6.0 && z > -28.0 && z < -24.8) return 0.12;
+  // Theater circular deck or glass skybridge
+  if (z <= -17.0) return -0.3;
   const r = Math.hypot(x, z);
   if (r < 6.85) return 0.21;
   if (r < 10.9) return -0.04;
@@ -1304,10 +1308,16 @@ export function createAtriumScene(container, options = {}) {
     atrium.add(ring);
   });
 
-  // Perimeter Glass Balustrade with Light Nodes
+  // Perimeter Glass Balustrade with Light Nodes — OPEN GATEWAY facing the Glass Skybridge (-Z)!
   const railR = 19.4;
-  const railTop = new THREE.Mesh(new THREE.TorusGeometry(railR, 0.05, 8, 96), platinumMat);
-  railTop.rotation.x = Math.PI / 2;
+  const gapCenter = -Math.PI / 2; // straight rear (-Z) toward skybridge
+  const gapHalf = 0.18; // ~6.9m clear opening matching the 6.6m skybridge!
+  const railArc = Math.PI * 2 - gapHalf * 2;
+  const railGeo = new THREE.TorusGeometry(railR, 0.05, 8, 96, railArc);
+  // Center the open gap at +X, spin to +Y, then tilt flat so the gap faces straight down -Z!
+  railGeo.rotateZ(gapHalf + Math.PI / 2);
+  railGeo.rotateX(-Math.PI / 2);
+  const railTop = new THREE.Mesh(railGeo, platinumMat);
   railTop.position.y = 0.72;
   atrium.add(railTop);
 
@@ -1315,6 +1325,12 @@ export function createAtriumScene(container, options = {}) {
   const nodeGeo = new THREE.SphereGeometry(0.14, 12, 10);
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * Math.PI * 2;
+    // Normalize shortest angular distance to gapCenter (-PI/2)
+    let angDiff = a - gapCenter;
+    while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+    while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+    if (Math.abs(angDiff) < gapHalf) continue;
+
     const px = Math.cos(a) * railR;
     const pz = Math.sin(a) * railR;
     const post = new THREE.Mesh(postGeo, slateMetalMat);
@@ -1326,6 +1342,45 @@ export function createAtriumScene(container, options = {}) {
       atrium.add(node);
     }
   }
+
+  // Glowing Skybridge Gateway Arch Pillars framing the open walkway to the Theater!
+  [-3.25, 3.25].forEach((gx) => {
+    const gatePillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.6, 0.32), slateMetalMat);
+    gatePillar.position.set(gx, 1.5, -18.5);
+    atrium.add(gatePillar);
+    const gateGlow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.4, 0.36), cyanStripMat);
+    gateGlow.position.set(gx, 1.5, -18.5);
+    atrium.add(gateGlow);
+  });
+
+  // Subtle glowing floor arrow sign inviting avatars straight onto the skybridge
+  const arrowCanvas = document.createElement('canvas');
+  arrowCanvas.width = 512;
+  arrowCanvas.height = 192;
+  const actx = arrowCanvas.getContext('2d');
+  actx.fillStyle = 'rgba(15, 20, 44, 0.82)';
+  actx.beginPath();
+  actx.roundRect(14, 14, 484, 164, 24);
+  actx.fill();
+  actx.strokeStyle = '#75e0ff';
+  actx.lineWidth = 4;
+  actx.stroke();
+  actx.font = '700 34px "Segoe UI", system-ui, sans-serif';
+  actx.fillStyle = '#75e0ff';
+  actx.textAlign = 'center';
+  actx.fillText('▲  2027 PREMIERE THEATER  ▲', 256, 86);
+  actx.font = '500 22px "Segoe UI", system-ui, sans-serif';
+  actx.fillStyle = '#f2f6ff';
+  actx.fillText('Walk straight across the skybridge', 256, 134);
+  const arrowTex = new THREE.CanvasTexture(arrowCanvas);
+  arrowTex.colorSpace = THREE.SRGBColorSpace;
+  const floorSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 1.65),
+    new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true })
+  );
+  floorSign.rotation.x = -Math.PI / 2;
+  floorSign.position.set(0, -0.27, -15.6);
+  atrium.add(floorSign);
 
   // Curved Fluent Microsoft Products Mirror Wall Wings with Vertical Light Blades
   const msProducts = [
@@ -1767,10 +1822,11 @@ export function createAtriumScene(container, options = {}) {
   const theaterGroup = new THREE.Group();
   scene.add(theaterGroup);
 
-  // Illuminated Glass Skybridge linking main pavilion (z=-19) to theater deck (z=-23)
+  // Illuminated Glass Skybridge linking main pavilion (z=-18) to theater deck (z=-23)
   const bridge = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.36, 9.5), floorMat);
   bridge.position.set(0, -0.48, -22.2);
   theaterGroup.add(bridge);
+  walkableFloors.push(bridge);
   [-3.25, 3.25].forEach((bx) => {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.92, 9.5), slateMetalMat);
     rail.position.set(bx, 0.14, -22.2);
@@ -1785,6 +1841,7 @@ export function createAtriumScene(container, options = {}) {
   const theaterDeck = new THREE.Mesh(new THREE.CylinderGeometry(11.4, 11.8, 0.52, 64), floorMat);
   theaterDeck.position.set(0, -0.56, theaterCenterZ);
   theaterGroup.add(theaterDeck);
+  walkableFloors.push(theaterDeck);
 
   const theaterRim = new THREE.Mesh(new THREE.TorusGeometry(11.35, 0.055, 10, 80), cyanStripMat);
   theaterRim.rotation.x = Math.PI / 2;
@@ -1795,6 +1852,7 @@ export function createAtriumScene(container, options = {}) {
   const riser = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.42, 3.2), slateMetalMat);
   riser.position.set(0, -0.09, -26.4);
   theaterGroup.add(riser);
+  walkableFloors.push(riser);
   const riserTrim = new THREE.Mesh(new THREE.BoxGeometry(12.28, 0.05, 0.08), violetStripMat);
   riserTrim.position.set(0, 0.12, -28.0);
   theaterGroup.add(riserTrim);
@@ -2436,16 +2494,41 @@ export function createAtriumScene(container, options = {}) {
   }
   setKudosItems(kudosItems);
 
-  // Strolling AI Team Colleagues (with smooth monument detour & stuck detection!)
-  function clampAvatarPos(x, z) {
+  // Multi-zone walkable bounds: Main Atrium + Skybridge + Screening Theater Deck!
+  function clampAvatarPos(x, z, { allowTheater = true } = {}) {
     let nx = x;
     let nz = z;
-    const maxR = 18.2;
+
+    if (allowTheater && nz <= -17.0) {
+      if (nz >= -22.2) {
+        // Glass Skybridge corridor
+        const bridgeHalfX = 2.75;
+        if (Math.abs(nx) > bridgeHalfX) nx = Math.sign(nx) * bridgeHalfX;
+      } else {
+        // Screening Theater Circular Deck centered at (0, -31.0)
+        const dz = nz - theaterCenterZ;
+        const maxTR = 10.6;
+        const tr = Math.hypot(nx, dz);
+        if (tr > maxTR) {
+          nx = (nx / tr) * maxTR;
+          nz = theaterCenterZ + (dz / tr) * maxTR;
+        }
+        // Keep cleanly in front of the cinema LED screen
+        if (nz < -36.8) nz = -36.8;
+      }
+      return { x: nx, z: nz };
+    }
+
+    // Main Atrium circular boundary (with open exit lane at -Z straight onto the skybridge!)
+    const maxR = 18.6;
     const r = Math.hypot(nx, nz);
-    if (r > maxR) {
+    const inBridgeLane = allowTheater && nz < -15.5 && Math.abs(nx) < 2.75;
+    if (r > maxR && !inBridgeLane) {
       nx = (nx / r) * maxR;
       nz = (nz / r) * maxR;
     }
+
+    // Keep smoothly outside the central 2027 monument plinth
     const bx = 5.1;
     const bz = 1.55;
     if (Math.abs(nx) < bx && Math.abs(nz) < bz) {
@@ -3028,7 +3111,7 @@ export function createAtriumScene(container, options = {}) {
           const fl = Math.hypot(dx, dz) || 1;
           dx /= fl;
           dz /= fl;
-          const next = clampAvatarPos(gp.x + dx * 1.7 * dt, gp.z + dz * 1.7 * dt);
+          const next = clampAvatarPos(gp.x + dx * 1.7 * dt, gp.z + dz * 1.7 * dt, { allowTheater: false });
           gp.x = next.x;
           gp.z = next.z;
           sn = 1;
@@ -3373,6 +3456,7 @@ export function createAtriumScene(container, options = {}) {
       ranjanaPlaque.tex.dispose();
       akashPlaque.tex.dispose();
       tLabelTex.dispose();
+      arrowTex.dispose();
       reactionTexCache.forEach((tx) => tx.dispose());
       videoEl.pause();
       videoEl.src = '';
