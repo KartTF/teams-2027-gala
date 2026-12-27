@@ -1557,6 +1557,41 @@ export function createAtriumScene(container, options = {}) {
   textMesh.position.y = 0.42;
   monumentGroup.add(textMesh);
 
+  // Animated TF Red <-> Champagne Gold Glowing Edges hugging every bevel of 3D "2027"!
+  const edgeGeo2027 = new THREE.EdgesGeometry(textGeo, 22);
+  const edgeColorRed = new THREE.Color('#ff1f2b');
+  const edgeColorGold = new THREE.Color('#ffd45e');
+  const edgeColorWork = new THREE.Color();
+
+  const edgeMatPrimary = new THREE.LineBasicMaterial({
+    color: '#ff1f2b',
+    transparent: true,
+    opacity: 0.96,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const edgeLinesMain = new THREE.LineSegments(edgeGeo2027, edgeMatPrimary);
+  textMesh.add(edgeLinesMain);
+
+  // Secondary slight outer bloom-echo outline so the animated edge reads crisply from afar
+  const edgeMatGlow = new THREE.LineBasicMaterial({
+    color: '#ffd45e',
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const edgeLinesFront = new THREE.LineSegments(edgeGeo2027, edgeMatGlow);
+  edgeLinesFront.position.z = 0.025;
+  textMesh.add(edgeLinesFront);
+  const edgeLinesBack = new THREE.LineSegments(edgeGeo2027, edgeMatGlow);
+  edgeLinesBack.position.z = -0.025;
+  textMesh.add(edgeLinesBack);
+
+  // Subtle dual-color shader-style animated edge material for the plinth rim strip too
+  const pStripMat = new THREE.MeshBasicMaterial({ color: '#ff242e' });
+  pStrip.material = pStripMat;
+
   // Floating Glass & Platinum Technofocus Logo Sign hovering above 2027 with VFX!
   const logoSignGroup = new THREE.Group();
   logoSignGroup.position.set(0, 4.95, 0);
@@ -3166,6 +3201,16 @@ export function createAtriumScene(container, options = {}) {
       b.mesh.rotation.z = b.baseRotZ + Math.sin(t * 0.68 + b.phase) * 0.2;
     });
     textMesh.position.y = 0.42 + Math.sin(t * 1.1) * 0.1 + beatPulse * 0.04;
+    // Animate 3D "2027" edges smoothly between Technofocus Red (#ff1f2b) and Champagne Gold (#ffd45e)
+    const edgeMix = 0.5 + 0.5 * Math.sin(t * 1.6);
+    edgeColorWork.copy(edgeColorRed).lerp(edgeColorGold, edgeMix);
+    edgeMatPrimary.color.copy(edgeColorWork);
+    edgeMatPrimary.opacity = 0.78 + beatPulse * 0.22;
+
+    edgeMatGlow.color.copy(edgeColorGold).lerp(edgeColorRed, edgeMix);
+    edgeMatGlow.opacity = 0.42 + beatPulse * 0.36;
+    pStripMat.color.copy(edgeColorWork);
+
     logoSignGroup.position.y = 4.95 + Math.sin(t * 1.35 + 0.6) * 0.14;
     orbitRing1.rotation.z = t * 0.28;
     orbitRing2.rotation.z = -t * 0.34;
@@ -3463,6 +3508,9 @@ export function createAtriumScene(container, options = {}) {
       videoTex.dispose();
       posterTex.dispose();
       tfSparkGeo.dispose();
+      edgeGeo2027.dispose();
+      edgeMatPrimary.dispose();
+      edgeMatGlow.dispose();
       colleagues.forEach((c) => c.avatar.dispose());
       avatar.dispose();
       controls.dispose();
