@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "e8d20270-4c9a-4f3d-9b2a-202700001231",
+  "packageName": "com.technofocus.teams2027atrium",
+  "developer": {
+    "name": "Technofocus",
+    "websiteUrl": "https://kkraj18.github.io/teams-2027-gala/",
+    "privacyUrl": "https://kkraj18.github.io/teams-2027-gala/",
+    "termsOfUseUrl": "https://kkraj18.github.io/teams-2027-gala/"
+  },
+  "name": {
+    "short": "Technofocus 2027",
+    "full": "Technofocus New Year 2027 Virtual Atrium"
+  },
+  "description": {
+    "short": "Technofocus 3D New Year 2027 celebration & kudos atrium for Teams.",
+    "full": "Step inside the Technofocus interactive 3D New Year 2027 Virtual Atrium right inside Microsoft Teams. Customize your avatar, read leadership wishes, pin team kudos, launch fireworks, and share an Adaptive Card with any channel."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#ff1721",
+  "staticTabs": [
+    {
+      "entityId": "company-2027-atrium-personal",
+      "name": "2027 Atrium",
+      "contentUrl": "https://kkraj18.github.io/teams-2027-gala/",
+      "websiteUrl": "https://kkraj18.github.io/teams-2027-gala/",
+      "scopes": ["personal"]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "https://kkraj18.github.io/teams-2027-gala/?configure=1",
+      "canUpdateConfiguration": true,
+      "scopes": ["team", "groupchat"],
+      "context": ["channelTab", "privateChatTab", "meetingSidePanel", "meetingStage"]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": [
+    "kkraj18.github.io"
+  ]
+}

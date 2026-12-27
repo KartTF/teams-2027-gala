@@ -1,0 +1,19 @@
+{
+  "name": "teams-2027-gala",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pack:teams": "node scripts/pack-teams.mjs"
+  },
+  "dependencies": {
+    "@microsoft/teams-js": "^2.33.0",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
+  }
+}
