@@ -28,6 +28,7 @@ const $ = (id) => document.getElementById(id);
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 const initialLeadership = readLeadershipFromUrl();
+const RELEASE_AT_MS = new Date('2027-01-01T00:00:00+05:30').getTime();
 const state = {
   leadership: initialLeadership,
   avatarName: 'Colleague',
@@ -36,6 +37,14 @@ const state = {
   entered: false,
   kudosItems: buildKudosWallItems(initialLeadership),
 };
+const isVideoUnlocked = () => state.leadership.isPreview || Date.now() >= RELEASE_AT_MS;
+
+function syncTheaterControlsUI() {
+  const unlocked = isVideoUnlocked();
+  $('video-play-btn').textContent = unlocked ? 'Pause' : '🔒 1 Jan 2027';
+  $('video-mute-btn').classList.toggle('hidden', !unlocked);
+  $('video-full-btn').classList.toggle('hidden', !unlocked);
+}
 
 const audioApi = createAtriumAudio();
 let sceneApi = null;
@@ -420,23 +429,34 @@ function initEvents() {
     $('joystick-zone').classList.add('hidden-mode');
     $('controls-hint').style.opacity = '0';
     $('theater-controls').classList.remove('hidden');
+    syncTheaterControlsUI();
     sceneApi?.enterTheaterMode();
-    $('video-play-btn').textContent = 'Pause';
-    $('video-mute-btn').textContent = 'Sound On';
-    showToast('Welcome to the Technofocus 2027 Screening Theater');
+    if (isVideoUnlocked()) {
+      $('video-mute-btn').textContent = 'Sound On';
+      showToast('Welcome to the Technofocus 2027 Premiere Theater');
+    } else {
+      showToast('🔒 2027 Premiere unlocks on 1 January 2027 at 12:00 AM IST');
+    }
   };
 
   $('watch-video-btn').addEventListener('click', enterTheater);
 
   $('video-play-btn').addEventListener('click', () => {
+    if (!isVideoUnlocked()) {
+      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      return;
+    }
     const playing = sceneApi?.toggleVideoPlay();
     $('video-play-btn').textContent = playing ? 'Pause' : 'Play';
   });
 
   $('video-mute-btn').addEventListener('click', () => {
+    if (!isVideoUnlocked()) {
+      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      return;
+    }
     const muted = sceneApi?.toggleVideoMute();
     $('video-mute-btn').textContent = muted ? 'Sound On' : 'Mute Video';
-    // Smart audio ducking: pause energetic music while video sound plays so they don't clash!
     if (!muted) {
       audioApi.setMuted(true);
       syncAudioUI();
@@ -455,10 +475,15 @@ function initEvents() {
   });
 
   $('video-full-btn').addEventListener('click', () => {
+    if (!isVideoUnlocked()) {
+      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      return;
+    }
     audioApi.setMuted(true);
     syncAudioUI();
     sceneApi?.pauseVideoAudio();
     const modalVideo = $('modal-video-el');
+    if (!modalVideo.src) modalVideo.src = './tf-2027.mp4';
     modalVideo.muted = false;
     $('video-modal').classList.remove('hidden');
     modalVideo.play().catch(() => {});
@@ -566,6 +591,8 @@ function setupScene() {
       avatarName: state.avatarName,
       avatarPrefs: state.avatarPrefs,
       kudosItems: state.kudosItems,
+      releaseAtMs: RELEASE_AT_MS,
+      allowVideoPreview: state.leadership.isPreview,
       onNearbyKudos: showKudosInspector,
       onSelectKudos: (item) => {
         showKudosInspector(item);
@@ -576,6 +603,15 @@ function setupScene() {
       onColleagueGreet: (name, role, msg) => {
         audioApi.playChime();
         showToast(`${name} (${role}): "${msg}"`);
+      },
+      onVideoLockedClick: () => {
+        audioApi.playChime();
+        showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      },
+      onVideoReleased: () => {
+        syncTheaterControlsUI();
+        audioApi.playChime();
+        showToast('🎉 Happy New Year 2027! The Premiere Film is now live!');
       },
     });
   } catch (err) {
@@ -589,7 +625,7 @@ function setupScene() {
 // Live Countdown Timer to Jan 1, 2027 (local timezone)
 let countdownFired = false;
 function startCountdown2027() {
-  const targetMs = new Date('2027-01-01T00:00:00').getTime();
+  const targetMs = RELEASE_AT_MS;
   const pill = $('countdown-pill');
   const label = $('countdown-label');
   const timeEl = $('countdown-time');
@@ -671,6 +707,7 @@ if (state.leadership.isConfigure) {
     $('joystick-zone').classList.add('hidden-mode');
     $('controls-hint').style.opacity = '0';
     $('theater-controls').classList.remove('hidden');
+    syncTheaterControlsUI();
     sceneApi?.enterTheaterMode();
   } else if (state.leadership.view === 'avatar') {
     openAvatarStudio();

@@ -21,6 +21,7 @@ export function readLeadershipFromUrl(search = window.location.search) {
   const rawMsg = clean(params.get('msg'), 240);
   const rawView = clean(params.get('view'), 20).toLowerCase();
   const isConfigure = params.get('configure') === '1';
+  const isPreview = params.get('preview') === '1';
 
   return {
     company: rawCompany || DEFAULT_LEADERSHIP_MESSAGE.company,
@@ -29,6 +30,7 @@ export function readLeadershipFromUrl(search = window.location.search) {
     msg: rawMsg || DEFAULT_LEADERSHIP_MESSAGE.msg,
     view: ['theater', 'kudos', 'avatar', 'stage'].includes(rawView) ? rawView : 'stage',
     isConfigure,
+    isPreview,
     hasCustomCompany: Boolean(rawCompany),
     hasCustomLeader: Boolean(rawLeader),
     hasCustomRole: Boolean(rawRole),

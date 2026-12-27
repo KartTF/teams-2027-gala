@@ -1091,11 +1091,15 @@ export function createAtriumScene(container, options = {}) {
     avatarName = 'Colleague',
     avatarPrefs = DEFAULT_AVATAR_PREFS,
     kudosItems = [],
+    releaseAtMs = new Date('2027-01-01T00:00:00+05:30').getTime(),
+    allowVideoPreview = false,
     onNearbyKudos = null,
     onSelectKudos = null,
     onFirework = null,
     onCelebrate = null,
     onColleagueGreet = null,
+    onVideoLockedClick = null,
+    onVideoReleased = null,
   } = options;
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1795,19 +1799,129 @@ export function createAtriumScene(container, options = {}) {
   riserTrim.position.set(0, 0.12, -28.0);
   theaterGroup.add(riserTrim);
 
-  // Giant 16:9 Cinema LED Screen running real TF 2027.mp4!
+  // Giant 16:9 Cinema LED Screen — Locked behind live "Releasing 1 Jan 2027" Countdown Poster
+  // until midnight IST Jan 1, 2027 (unless ?preview=1 executive preview mode is active!)
+  let isVideoReleased = allowVideoPreview || Date.now() >= releaseAtMs;
+
   const videoEl = document.createElement('video');
-  videoEl.src = './tf-2027.mp4';
   videoEl.loop = true;
-  videoEl.muted = true; // Starts muted so autoplay previews live frames on screen without browser blocks
+  videoEl.muted = true;
   videoEl.playsInline = true;
   videoEl.crossOrigin = 'anonymous';
-  videoEl.preload = 'metadata';
+  videoEl.preload = isVideoReleased ? 'metadata' : 'none';
+  if (isVideoReleased) {
+    videoEl.src = './tf-2027.mp4';
+  }
 
   const videoTex = new THREE.VideoTexture(videoEl);
   videoTex.colorSpace = THREE.SRGBColorSpace;
   videoTex.minFilter = THREE.LinearFilter;
   videoTex.magFilter = THREE.LinearFilter;
+
+  // Dynamic 1280x720 Live Countdown Poster Canvas on the giant 3D screen
+  const posterCanvas = document.createElement('canvas');
+  posterCanvas.width = 1280;
+  posterCanvas.height = 720;
+  const pCtx = posterCanvas.getContext('2d');
+  const posterTex = new THREE.CanvasTexture(posterCanvas);
+  posterTex.colorSpace = THREE.SRGBColorSpace;
+  const posterLogoImg = new Image();
+  posterLogoImg.src = './technofocus-logo-light.png';
+  let lastPosterSec = -1;
+
+  function drawPremierePoster() {
+    const diff = Math.max(0, releaseAtMs - Date.now());
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const grad = pCtx.createLinearGradient(0, 0, 1280, 720);
+    grad.addColorStop(0, '#0a0e22');
+    grad.addColorStop(0.5, '#171e4b');
+    grad.addColorStop(1, '#0c1026');
+    pCtx.fillStyle = grad;
+    pCtx.fillRect(0, 0, 1280, 720);
+
+    // Glowing radial spotlight center
+    const rg = pCtx.createRadialGradient(640, 340, 40, 640, 340, 520);
+    rg.addColorStop(0, 'rgba(91, 95, 199, 0.45)');
+    rg.addColorStop(0.5, 'rgba(255, 36, 46, 0.14)');
+    rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    pCtx.fillStyle = rg;
+    pCtx.fillRect(0, 0, 1280, 720);
+
+    // Sleek neon border frame
+    pCtx.strokeStyle = 'rgba(117, 224, 255, 0.65)';
+    pCtx.lineWidth = 6;
+    pCtx.strokeRect(24, 24, 1232, 672);
+    pCtx.fillStyle = '#ff242e';
+    pCtx.fillRect(280, 24, 720, 8);
+
+    // Technofocus logo at top
+    if (posterLogoImg.complete && posterLogoImg.naturalWidth > 0) {
+      const lw = 340;
+      const lh = lw * (posterLogoImg.naturalHeight / posterLogoImg.naturalWidth);
+      pCtx.drawImage(posterLogoImg, (1280 - lw) / 2, 74, lw, lh);
+    }
+
+    pCtx.textAlign = 'center';
+    pCtx.textBaseline = 'middle';
+
+    // Releasing pill
+    pCtx.fillStyle = 'rgba(255, 36, 46, 0.25)';
+    pCtx.strokeStyle = '#ff454f';
+    pCtx.lineWidth = 3;
+    pCtx.beginPath();
+    pCtx.roundRect(370, 184, 540, 52, 26);
+    pCtx.fill();
+    pCtx.stroke();
+    pCtx.font = '700 24px "Segoe UI", system-ui, sans-serif';
+    pCtx.fillStyle = '#ff8b91';
+    pCtx.fillText('● PREMIERE LOCKED · 1 JAN 2027', 640, 211);
+
+    // Headline
+    pCtx.font = '700 84px "Segoe UI", system-ui, sans-serif';
+    pCtx.fillStyle = '#ffffff';
+    pCtx.fillText('2027 PREMIERE FILM', 640, 312);
+
+    // Live ticking countdown digits
+    const boxes = [
+      { v: pad2(d), l: 'DAYS' },
+      { v: pad2(h), l: 'HOURS' },
+      { v: pad2(m), l: 'MINS' },
+      { v: pad2(s), l: 'SECS' },
+    ];
+    boxes.forEach((b, idx) => {
+      const bx = 250 + idx * 204;
+      const by = 398;
+      pCtx.fillStyle = 'rgba(13, 18, 42, 0.9)';
+      pCtx.strokeStyle = idx % 2 === 0 ? '#75e0ff' : '#8f96ff';
+      pCtx.lineWidth = 4;
+      pCtx.beginPath();
+      pCtx.roundRect(bx, by, 168, 138, 22);
+      pCtx.fill();
+      pCtx.stroke();
+
+      pCtx.font = '700 68px "Segoe UI", system-ui, sans-serif';
+      pCtx.fillStyle = '#ffffff';
+      pCtx.fillText(b.v, bx + 84, by + 58);
+      pCtx.font = '700 20px "Segoe UI", system-ui, sans-serif';
+      pCtx.fillStyle = '#75e0ff';
+      pCtx.fillText(b.l, bx + 84, by + 110);
+    });
+
+    pCtx.font = '500 28px "Segoe UI", system-ui, sans-serif';
+    pCtx.fillStyle = 'rgba(220, 232, 255, 0.9)';
+    pCtx.fillText('Releasing automatically at midnight · 1 January 2027 (12:00 AM IST)', 640, 608);
+
+    posterTex.needsUpdate = true;
+  }
+
+  if (!isVideoReleased) {
+    drawPremierePoster();
+  }
 
   const screenHolder = new THREE.Group();
   screenHolder.position.set(0, 4.35, -38.4);
@@ -1836,9 +1950,24 @@ export function createAtriumScene(container, options = {}) {
     screenHolder.add(leg);
   });
 
-  const screenMat = new THREE.MeshBasicMaterial({ map: videoTex, color: '#ffffff' });
+  const screenMat = new THREE.MeshBasicMaterial({
+    map: isVideoReleased ? videoTex : posterTex,
+    color: '#ffffff',
+  });
   const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
   screenHolder.add(screenMesh);
+
+  function unlockPremiereVideo() {
+    if (isVideoReleased) return;
+    isVideoReleased = true;
+    videoEl.preload = 'auto';
+    videoEl.src = './tf-2027.mp4';
+    screenMat.map = videoTex;
+    screenMat.needsUpdate = true;
+    videoEl.play().catch(() => {});
+    triggerTheaterCheer();
+    onVideoReleased?.();
+  }
 
   // Match exact video aspect ratio once metadata loads (no stretching!)
   videoEl.addEventListener('loadedmetadata', () => {
@@ -2551,6 +2680,10 @@ export function createAtriumScene(container, options = {}) {
 
     // Did user click the giant 3D Cinema Screen to toggle Play/Pause?
     if (raycaster.intersectObject(screenMesh, false).length > 0) {
+      if (!isVideoReleased) {
+        onVideoLockedClick?.();
+        return;
+      }
       toggleVideoPlay();
       return;
     }
@@ -2677,10 +2810,16 @@ export function createAtriumScene(container, options = {}) {
       fromTarget: controls.target.clone(),
       toTarget: new THREE.Vector3(0, 3.1, -36.8),
     };
-    videoEl.play().catch(() => {});
+    if (isVideoReleased) {
+      videoEl.play().catch(() => {});
+    }
   }
 
   function toggleVideoPlay() {
+    if (!isVideoReleased) {
+      onVideoLockedClick?.();
+      return false;
+    }
     if (videoEl.paused) {
       videoEl.play().catch(() => {});
     } else {
@@ -2690,6 +2829,10 @@ export function createAtriumScene(container, options = {}) {
   }
 
   function toggleVideoMute() {
+    if (!isVideoReleased) {
+      onVideoLockedClick?.();
+      return true;
+    }
     videoEl.muted = !videoEl.muted;
     return videoEl.muted;
   }
@@ -3039,6 +3182,19 @@ export function createAtriumScene(container, options = {}) {
       }
     }
 
+    // Live 3D Countdown Poster tick & automatic midnight Jan 1 2027 video unlock!
+    if (!isVideoReleased) {
+      if (Date.now() >= releaseAtMs) {
+        unlockPremiereVideo();
+      } else {
+        const curSec = Math.floor(Date.now() / 1000);
+        if (curSec !== lastPosterSec) {
+          lastPosterSec = curSec;
+          drawPremierePoster();
+        }
+      }
+    }
+
     // Subtle cinema screen illumination pulse across the theater
     screenGlowLight.intensity = 26 + beatPulse * 12;
     tfRedAura.material.opacity = 0.5 + beatPulse * 0.42;
@@ -3192,7 +3348,7 @@ export function createAtriumScene(container, options = {}) {
     toggleVideoPlay,
     toggleVideoMute,
     pauseVideoAudio,
-    getVideoState: () => ({ playing: !videoEl.paused, muted: videoEl.muted }),
+    getVideoState: () => ({ playing: isVideoReleased && !videoEl.paused, muted: videoEl.muted, released: isVideoReleased }),
     captureSnapshotDataUrl() {
       // Force a synchronous crisp frame render before exporting PNG!
       renderer.render(scene, camera);
@@ -3221,6 +3377,7 @@ export function createAtriumScene(container, options = {}) {
       videoEl.pause();
       videoEl.src = '';
       videoTex.dispose();
+      posterTex.dispose();
       tfSparkGeo.dispose();
       colleagues.forEach((c) => c.avatar.dispose());
       avatar.dispose();
