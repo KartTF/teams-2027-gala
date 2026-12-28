@@ -36,3 +36,20 @@ Deploy `dist/` to **GitHub Pages** (workflow included in `.github/workflows/depl
 3. In **Microsoft Teams**: go to **Apps → Manage your apps → Upload an app → Upload a custom app** and select `teams-app/teams-2027-gala-manifest.zip`.
 
 > **Note:** On **Teams Channel / Workflows**, paste the copied **Adaptive Card JSON** from the in-app **Share in Teams** drawer into a "Post card in a chat or channel" action to announce 2027 with a clickable button and preview banner.
+
+## Change the 2027 Premiere Launch Time (No Code Needed)
+
+Edit `public/premiere-config.json` directly on GitHub.com (pencil icon → **Commit changes**):
+
+```json
+{
+  "releaseAt": "2027-01-01T00:00:00+05:30",
+  "badgeLabel": "1 Jan 2027",
+  "subtitle": "Releasing automatically at midnight · 1 January 2027 (12:00 AM IST)",
+  "unlockNow": false
+}
+```
+
+- **Reschedule:** Change `releaseAt` (keep `+05:30` for IST). You can also update `badgeLabel` and `subtitle` (if left blank `""`, they auto-format from `releaseAt`).
+- **Launch immediately:** Set `"unlockNow": true` and commit.
+- Changes go live in ~1–2 minutes via GitHub Actions — no VS Code, rebuild, or IT re-approval required.

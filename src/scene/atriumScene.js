@@ -1096,6 +1096,8 @@ export function createAtriumScene(container, options = {}) {
     avatarPrefs = DEFAULT_AVATAR_PREFS,
     kudosItems = [],
     releaseAtMs = new Date('2027-01-01T00:00:00+05:30').getTime(),
+    releaseBadgeLabel = '1 Jan 2027',
+    releaseSubtitle = 'Releasing automatically at midnight · 1 January 2027 (12:00 AM IST)',
     allowVideoPreview = false,
     onNearbyKudos = null,
     onSelectKudos = null,
@@ -1974,7 +1976,7 @@ export function createAtriumScene(container, options = {}) {
     pCtx.stroke();
     pCtx.font = '700 24px "Segoe UI", system-ui, sans-serif';
     pCtx.fillStyle = '#ff8b91';
-    pCtx.fillText('● PREMIERE LOCKED · 1 JAN 2027', 640, 211);
+    pCtx.fillText(`● PREMIERE LOCKED · ${releaseBadgeLabel.toUpperCase()}`, 640, 211, 500);
 
     // Headline
     pCtx.font = '700 84px "Segoe UI", system-ui, sans-serif';
@@ -2009,7 +2011,7 @@ export function createAtriumScene(container, options = {}) {
 
     pCtx.font = '500 28px "Segoe UI", system-ui, sans-serif';
     pCtx.fillStyle = 'rgba(220, 232, 255, 0.9)';
-    pCtx.fillText('Releasing automatically at midnight · 1 January 2027 (12:00 AM IST)', 640, 608);
+    pCtx.fillText(releaseSubtitle, 640, 608, 1140);
 
     posterTex.needsUpdate = true;
   }

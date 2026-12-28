@@ -28,7 +28,14 @@ const $ = (id) => document.getElementById(id);
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 const initialLeadership = readLeadershipFromUrl();
-const RELEASE_AT_MS = new Date('2027-01-01T00:00:00+05:30').getTime();
+const NEW_YEAR_2027_MS = new Date('2027-01-01T00:00:00+05:30').getTime();
+const DEFAULT_PREMIERE_CONFIG = {
+  releaseAtMs: NEW_YEAR_2027_MS,
+  badgeLabel: '1 Jan 2027',
+  subtitle: 'Releasing automatically at midnight · 1 January 2027 (12:00 AM IST)',
+  unlockNow: false,
+};
+let premiereConfig = { ...DEFAULT_PREMIERE_CONFIG };
 const state = {
   leadership: initialLeadership,
   avatarName: 'Colleague',
@@ -37,11 +44,55 @@ const state = {
   entered: false,
   kudosItems: buildKudosWallItems(initialLeadership),
 };
-const isVideoUnlocked = () => state.leadership.isPreview || Date.now() >= RELEASE_AT_MS;
+const isVideoUnlocked = () =>
+  state.leadership.isPreview || premiereConfig.unlockNow || Date.now() >= premiereConfig.releaseAtMs;
+
+function formatIstDateTime(ms) {
+  try {
+    const d = new Date(ms);
+    const datePart = d.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+    const timePart = d.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Kolkata',
+    });
+    return { datePart, timePart };
+  } catch {
+    return null;
+  }
+}
+
+async function loadPremiereConfig() {
+  try {
+    const res = await fetch(`./premiere-config.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return { ...DEFAULT_PREMIERE_CONFIG };
+    const raw = await res.json();
+    const parsedMs = typeof raw?.releaseAt === 'string' ? Date.parse(raw.releaseAt) : NaN;
+    const releaseAtMs = Number.isFinite(parsedMs) ? parsedMs : DEFAULT_PREMIERE_CONFIG.releaseAtMs;
+    const unlockNow = raw?.unlockNow === true;
+    const auto = formatIstDateTime(releaseAtMs);
+    const badgeLabel =
+      clean(raw?.badgeLabel, 32) ||
+      (auto ? auto.datePart.replace(/\b([A-Za-z]{3})[a-z]+\b/, '$1') : DEFAULT_PREMIERE_CONFIG.badgeLabel);
+    const subtitle =
+      clean(raw?.subtitle, 96) ||
+      (auto ? `Releasing automatically · ${auto.datePart} (${auto.timePart} IST)` : DEFAULT_PREMIERE_CONFIG.subtitle);
+    return { releaseAtMs, badgeLabel, subtitle, unlockNow };
+  } catch {
+    // Fail closed to default locked schedule if config cannot be read or has invalid JSON
+    return { ...DEFAULT_PREMIERE_CONFIG };
+  }
+}
 
 function syncTheaterControlsUI() {
   const unlocked = isVideoUnlocked();
-  $('video-play-btn').textContent = unlocked ? 'Pause' : '🔒 1 Jan 2027';
+  $('video-play-btn').textContent = unlocked ? 'Pause' : `🔒 ${premiereConfig.badgeLabel}`;
   $('video-mute-btn').classList.toggle('hidden', !unlocked);
   $('video-full-btn').classList.toggle('hidden', !unlocked);
 }
@@ -461,7 +512,7 @@ function initEvents() {
       },
     });
     if (!unlocked) {
-      showToast('🔒 2027 Premiere unlocks on 1 January 2027 at 12:00 AM IST');
+      showToast(`🔒 ${premiereConfig.subtitle}`);
     }
   };
 
@@ -469,7 +520,7 @@ function initEvents() {
 
   $('video-play-btn').addEventListener('click', () => {
     if (!isVideoUnlocked()) {
-      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      showToast(`🔒 ${premiereConfig.subtitle}`);
       return;
     }
     const playing = sceneApi?.toggleVideoPlay();
@@ -478,7 +529,7 @@ function initEvents() {
 
   $('video-mute-btn').addEventListener('click', () => {
     if (!isVideoUnlocked()) {
-      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      showToast(`🔒 ${premiereConfig.subtitle}`);
       return;
     }
     const muted = sceneApi?.toggleVideoMute();
@@ -502,7 +553,7 @@ function initEvents() {
 
   $('video-full-btn').addEventListener('click', () => {
     if (!isVideoUnlocked()) {
-      showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+      showToast(`🔒 ${premiereConfig.subtitle}`);
       return;
     }
     audioApi.setMuted(true);
@@ -617,8 +668,10 @@ function setupScene() {
       avatarName: state.avatarName,
       avatarPrefs: state.avatarPrefs,
       kudosItems: state.kudosItems,
-      releaseAtMs: RELEASE_AT_MS,
-      allowVideoPreview: state.leadership.isPreview,
+      releaseAtMs: premiereConfig.releaseAtMs,
+      releaseBadgeLabel: premiereConfig.badgeLabel,
+      releaseSubtitle: premiereConfig.subtitle,
+      allowVideoPreview: state.leadership.isPreview || premiereConfig.unlockNow,
       onNearbyKudos: showKudosInspector,
       onSelectKudos: (item) => {
         showKudosInspector(item);
@@ -632,12 +685,12 @@ function setupScene() {
       },
       onVideoLockedClick: () => {
         audioApi.playChime();
-        showToast('🔒 Premieres on 1 January 2027 at 12:00 AM IST!');
+        showToast(`🔒 ${premiereConfig.subtitle}`);
       },
       onVideoReleased: () => {
         syncTheaterControlsUI();
         audioApi.playChime();
-        showToast('🎉 Happy New Year 2027! The Premiere Film is now live!');
+        showToast('🎉 The Technofocus 2027 Premiere Film is now live!');
       },
     });
   } catch (err) {
@@ -651,7 +704,7 @@ function setupScene() {
 // Live Countdown Timer to Jan 1, 2027 (local timezone)
 let countdownFired = false;
 function startCountdown2027() {
-  const targetMs = RELEASE_AT_MS;
+  const targetMs = NEW_YEAR_2027_MS;
   const pill = $('countdown-pill');
   const label = $('countdown-label');
   const timeEl = $('countdown-time');
@@ -718,41 +771,44 @@ if (state.leadership.isConfigure) {
     }
   });
 } else {
-  applyLeadershipUI(state.leadership);
-  updateAvatarPhotoUI();
-  syncAudioUI();
-  setupScene();
-  initEvents();
-  startCountdown2027();
+  (async () => {
+    premiereConfig = await loadPremiereConfig();
+    applyLeadershipUI(state.leadership);
+    updateAvatarPhotoUI();
+    syncAudioUI();
+    setupScene();
+    initEvents();
+    startCountdown2027();
 
-  // Deep link support (?view=theater / ?view=kudos / ?view=avatar)
-  if (state.leadership.view === 'theater') {
-    state.entered = true;
-    $('entry-overlay').classList.add('hidden');
-    $('hud').classList.remove('hidden');
-    enterTheater({ directClick: false });
-  } else if (state.leadership.view === 'avatar') {
-    openAvatarStudio();
-  } else if (state.leadership.view === 'kudos') {
-    state.entered = true;
-    $('entry-overlay').classList.add('hidden');
-    $('hud').classList.remove('hidden');
-    sceneApi?.playEntrance();
-    openKudosModal();
-  }
-
-  // Automatically read Teams context, theme, meeting frameContext & notify native splash complete
-  initTeamsContext({ onThemeChange: applyTeamsTheme }).then((ctx) => {
-    if (ctx?.inTeams) {
-      applyTeamsTheme(ctx.theme);
-      applyTeamsFrameContext(ctx.frameContext);
-      if (ctx.userName) updateAvatarName(ctx.userName);
-      if (ctx.teamName && !state.leadership.hasCustomCompany) {
-        state.leadership.company = ctx.teamName;
-        applyLeadershipUI(state.leadership);
-      }
-      notifyTeamsReady();
-      showToast(`Connected to Microsoft Teams${ctx.teamName ? ` · ${ctx.teamName}` : ''}`);
+    // Deep link support (?view=theater / ?view=kudos / ?view=avatar)
+    if (state.leadership.view === 'theater') {
+      state.entered = true;
+      $('entry-overlay').classList.add('hidden');
+      $('hud').classList.remove('hidden');
+      enterTheater({ directClick: false });
+    } else if (state.leadership.view === 'avatar') {
+      openAvatarStudio();
+    } else if (state.leadership.view === 'kudos') {
+      state.entered = true;
+      $('entry-overlay').classList.add('hidden');
+      $('hud').classList.remove('hidden');
+      sceneApi?.playEntrance();
+      openKudosModal();
     }
-  });
+
+    // Automatically read Teams context, theme, meeting frameContext & notify native splash complete
+    initTeamsContext({ onThemeChange: applyTeamsTheme }).then((ctx) => {
+      if (ctx?.inTeams) {
+        applyTeamsTheme(ctx.theme);
+        applyTeamsFrameContext(ctx.frameContext);
+        if (ctx.userName) updateAvatarName(ctx.userName);
+        if (ctx.teamName && !state.leadership.hasCustomCompany) {
+          state.leadership.company = ctx.teamName;
+          applyLeadershipUI(state.leadership);
+        }
+        notifyTeamsReady();
+        showToast(`Connected to Microsoft Teams${ctx.teamName ? ` · ${ctx.teamName}` : ''}`);
+      }
+    });
+  })();
 }
