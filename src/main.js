@@ -425,21 +425,47 @@ function initEvents() {
   });
 
   // Watch TF 2027 Video Theater Controls
-  const enterTheater = () => {
+  const enterTheater = ({ directClick = true } = {}) => {
     $('joystick-zone').classList.add('hidden-mode');
     $('controls-hint').style.opacity = '0';
     $('theater-controls').classList.remove('hidden');
     syncTheaterControlsUI();
-    sceneApi?.enterTheaterMode();
-    if (isVideoUnlocked()) {
-      $('video-mute-btn').textContent = 'Sound On';
-      showToast('Welcome to the Technofocus 2027 Premiere Theater');
-    } else {
+    const unlocked = isVideoUnlocked();
+    const hadMusicOn = !audioApi.isMuted();
+    if (unlocked && directClick && hadMusicOn) {
+      audioApi.setMuted(true);
+      syncAudioUI();
+    }
+    if (unlocked) {
+      $('video-mute-btn').textContent = directClick ? 'Mute Video' : 'Sound On';
+    }
+    sceneApi?.enterTheaterMode({
+      preferUnmuted: unlocked,
+      onAudioState: (muted, fellBack) => {
+        $('video-mute-btn').textContent = muted ? 'Sound On' : 'Mute Video';
+        if (!muted) {
+          audioApi.setMuted(true);
+          syncAudioUI();
+          if (directClick) {
+            showToast('2027 Premiere playing with sound (music paused)');
+          }
+        } else {
+          if (fellBack && hadMusicOn) {
+            audioApi.setMuted(false);
+            syncAudioUI();
+          }
+          if (directClick || fellBack) {
+            showToast('Autoplay muted by browser — tap Sound On for audio');
+          }
+        }
+      },
+    });
+    if (!unlocked) {
       showToast('🔒 2027 Premiere unlocks on 1 January 2027 at 12:00 AM IST');
     }
   };
 
-  $('watch-video-btn').addEventListener('click', enterTheater);
+  $('watch-video-btn').addEventListener('click', () => enterTheater({ directClick: true }));
 
   $('video-play-btn').addEventListener('click', () => {
     if (!isVideoUnlocked()) {
@@ -704,11 +730,7 @@ if (state.leadership.isConfigure) {
     state.entered = true;
     $('entry-overlay').classList.add('hidden');
     $('hud').classList.remove('hidden');
-    $('joystick-zone').classList.add('hidden-mode');
-    $('controls-hint').style.opacity = '0';
-    $('theater-controls').classList.remove('hidden');
-    syncTheaterControlsUI();
-    sceneApi?.enterTheaterMode();
+    enterTheater({ directClick: false });
   } else if (state.leadership.view === 'avatar') {
     openAvatarStudio();
   } else if (state.leadership.view === 'kudos') {

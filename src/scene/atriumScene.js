@@ -2867,6 +2867,7 @@ export function createAtriumScene(container, options = {}) {
   renderer.domElement.addEventListener('pointerup', onPointerUp);
 
   function setCameraMode(mode) {
+    videoAudioAttemptId++;
     cameraMode = mode === 'orbit' ? 'orbit' : 'walk';
     if (cameraMode === 'walk') {
       controls.autoRotate = false;
@@ -2917,7 +2918,9 @@ export function createAtriumScene(container, options = {}) {
     };
   }
 
-  function enterTheaterMode() {
+  let videoAudioAttemptId = 0;
+
+  function enterTheaterMode({ preferUnmuted = false, onAudioState } = {}) {
     cameraMode = 'theater';
     controls.autoRotate = false;
     controls.minDistance = 4.0;
@@ -2930,8 +2933,23 @@ export function createAtriumScene(container, options = {}) {
       fromTarget: controls.target.clone(),
       toTarget: new THREE.Vector3(0, 3.1, -36.8),
     };
+    const attemptId = ++videoAudioAttemptId;
     if (isVideoReleased) {
-      videoEl.play().catch(() => {});
+      videoEl.muted = !preferUnmuted;
+      videoEl
+        .play()
+        .then(() => {
+          if (disposed || cameraMode !== 'theater' || attemptId !== videoAudioAttemptId) return;
+          onAudioState?.(videoEl.muted, false);
+        })
+        .catch(() => {
+          if (disposed || cameraMode !== 'theater' || attemptId !== videoAudioAttemptId) return;
+          if (!videoEl.muted) {
+            videoEl.muted = true;
+            videoEl.play().catch(() => {});
+            onAudioState?.(true, true);
+          }
+        });
     }
   }
 
@@ -2953,11 +2971,13 @@ export function createAtriumScene(container, options = {}) {
       onVideoLockedClick?.();
       return true;
     }
+    videoAudioAttemptId++;
     videoEl.muted = !videoEl.muted;
     return videoEl.muted;
   }
 
   function pauseVideoAudio() {
+    videoAudioAttemptId++;
     videoEl.muted = true;
   }
 
