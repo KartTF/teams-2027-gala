@@ -584,37 +584,61 @@ function createNameplateTexture(name, role = '') {
   return tex;
 }
 
-function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+function wrapCanvasLines(ctx, text, maxWidth, maxLines = 10) {
   const words = (text || '').split(/\s+/).filter(Boolean);
   const lines = [];
   let current = '';
 
+  const splitLongWord = (word) => {
+    const chunks = [];
+    let part = '';
+    for (const ch of word) {
+      const next = part + ch;
+      if (part && ctx.measureText(next).width > maxWidth) {
+        chunks.push(part);
+        part = ch;
+      } else {
+        part = next;
+      }
+    }
+    if (part) chunks.push(part);
+    return chunks;
+  };
+
   for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-      if (lines.length === maxLines - 1) break;
+    const rawWord = words[i];
+    const pieces = ctx.measureText(rawWord).width > maxWidth ? splitLongWord(rawWord) : [rawWord];
+    for (const word of pieces) {
+      const test = current ? `${current} ${word}` : word;
+      if (!current || ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        lines.push(current);
+        current = word;
+      }
     }
   }
-  if (current && lines.length < maxLines) lines.push(current);
-  if (lines.length === maxLines && words.length > 0) {
-    const last = lines[maxLines - 1];
-    if (!text.endsWith(last) && !last.endsWith('…')) {
-      lines[maxLines - 1] = last.slice(0, -1) + '…';
+  if (current) lines.push(current);
+
+  if (maxLines && lines.length > maxLines) {
+    const trimmed = lines.slice(0, maxLines);
+    let last = trimmed[maxLines - 1];
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+      last = last.slice(0, -1);
     }
+    trimmed[maxLines - 1] = `${last.trimEnd()}…`;
+    return { lines: trimmed, truncated: true };
   }
-  return lines;
+  return { lines, truncated: false };
 }
 
 function createKudosPlaqueTexture(item) {
+  // 2x resolution for crisp readability on long messages & full names/roles
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 360;
+  canvas.width = 1024;
+  canvas.height = 720;
   const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
 
   const accent = item.isFeatured
     ? '#75e0ff'
@@ -648,32 +672,66 @@ function createKudosPlaqueTexture(item) {
   ctx.strokeStyle = 'rgba(218, 232, 255, 0.22)';
   ctx.stroke();
 
-  ctx.font = '700 19px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '700 18px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = accent;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const badge = item.isFeatured
-    ? `◆ LEADERSHIP MESSAGE · ${(item.company || 'COMPANY').toUpperCase().slice(0, 16)}`
+    ? `◆ LEADERSHIP MESSAGE · ${(item.company || 'COMPANY').toUpperCase().slice(0, 24)}`
     : item.isUserWish
       ? '◆ PINNED TEAM KUDOS'
       : '◆ TEAM 2027 NOTE';
-  ctx.fillText(badge, 256, 62);
+  ctx.fillText(badge, 256, 54, 446);
 
-  ctx.font = '500 25px "Segoe UI", system-ui, sans-serif';
+  // Auto-fit full message (supports 180-240+ chars without truncating)
+  const quotedText = `"${item.text || ''}"`;
+  const bodyMaxW = 442;
+  const bodyMaxH = 184;
+  const bodyCenterY = 172;
+  const fontCandidates = [24, 22, 20, 18, 16, 15, 14];
+  let chosen = null;
+
+  for (const fontSize of fontCandidates) {
+    const lineHeight = Math.round(fontSize * 1.32);
+    const maxLines = Math.max(1, Math.floor(bodyMaxH / lineHeight));
+    ctx.font = `500 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+    const wrapped = wrapCanvasLines(ctx, quotedText, bodyMaxW, maxLines);
+    if (!wrapped.truncated) {
+      chosen = { fontSize, lineHeight, lines: wrapped.lines };
+      break;
+    }
+    if (fontSize === fontCandidates[fontCandidates.length - 1]) {
+      chosen = { fontSize, lineHeight, lines: wrapped.lines };
+    }
+  }
+
+  ctx.font = `500 ${chosen.fontSize}px "Segoe UI", system-ui, sans-serif`;
   ctx.fillStyle = '#f2f6ff';
-  const lines = wrapCanvasLines(ctx, `"${item.text}"`, 420, 4);
-  const startY = 172 - ((lines.length - 1) * 36) * 0.5;
-  lines.forEach((line, idx) => {
-    ctx.fillText(line, 256, startY + idx * 36);
+  const startY = bodyCenterY - ((chosen.lines.length - 1) * chosen.lineHeight) * 0.5;
+  chosen.lines.forEach((line, idx) => {
+    ctx.fillText(line, 256, startY + idx * chosen.lineHeight);
   });
 
-  ctx.font = '600 21px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = accent;
-  const sub = item.role ? `— ${item.author} · ${item.role}` : `— ${item.author}`;
-  ctx.fillText(sub.slice(0, 38), 256, 294);
+  // Full author & role footer (auto 1-line or stacked 2-line, never sliced!)
+  const authorText = item.author || 'Colleague';
+  const roleText = (item.role || '').trim();
+  const singleLine = roleText ? `— ${authorText} · ${roleText}` : `— ${authorText}`;
+  ctx.font = '600 20px "Segoe UI", system-ui, sans-serif';
+  if (!roleText || ctx.measureText(singleLine).width <= 444) {
+    ctx.fillStyle = accent;
+    ctx.fillText(singleLine, 256, 298, 444);
+  } else {
+    ctx.fillStyle = accent;
+    ctx.font = '600 19px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(`— ${authorText}`, 256, 286, 444);
+    ctx.fillStyle = 'rgba(218, 232, 255, 0.9)';
+    ctx.font = '500 16px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(roleText, 256, 312, 444);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
