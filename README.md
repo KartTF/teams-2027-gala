@@ -28,7 +28,7 @@ Deploy `dist/` to **GitHub Pages** (workflow included in `.github/workflows/depl
 
 ## Sideload into Microsoft Teams
 
-1. Update `contentUrl`, `websiteUrl`, `configurationUrl`, `validDomains`, and `developer.name` inside `teams-app/manifest.json` to match your live HTTPS host (currently configured for `https://kkraj18.github.io/teams-2027-gala/`).
+1. Update `contentUrl`, `websiteUrl`, `configurationUrl`, `validDomains`, and `developer.name` inside `teams-app/manifest.json` to match your live HTTPS host (currently configured for `https://karttf.github.io/teams-2027-gala/`).
 2. Rebuild the package:
    ```bash
    npm run pack:teams

@@ -6,9 +6,9 @@
   "packageName": "com.technofocus.teams2027atrium",
   "developer": {
     "name": "Technofocus",
-    "websiteUrl": "https://kkraj18.github.io/teams-2027-gala/",
-    "privacyUrl": "https://kkraj18.github.io/teams-2027-gala/",
-    "termsOfUseUrl": "https://kkraj18.github.io/teams-2027-gala/"
+    "websiteUrl": "https://karttf.github.io/teams-2027-gala/",
+    "privacyUrl": "https://karttf.github.io/teams-2027-gala/",
+    "termsOfUseUrl": "https://karttf.github.io/teams-2027-gala/"
   },
   "name": {
     "short": "Technofocus 2027",
@@ -27,14 +27,14 @@
     {
       "entityId": "company-2027-atrium-personal",
       "name": "2027 Atrium",
-      "contentUrl": "https://kkraj18.github.io/teams-2027-gala/",
-      "websiteUrl": "https://kkraj18.github.io/teams-2027-gala/",
+      "contentUrl": "https://karttf.github.io/teams-2027-gala/",
+      "websiteUrl": "https://karttf.github.io/teams-2027-gala/",
       "scopes": ["personal"]
     }
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://kkraj18.github.io/teams-2027-gala/?configure=1",
+      "configurationUrl": "https://karttf.github.io/teams-2027-gala/?configure=1",
       "canUpdateConfiguration": true,
       "scopes": ["team", "groupchat"],
       "context": ["channelTab", "privateChatTab", "meetingSidePanel", "meetingStage"]
@@ -42,6 +42,6 @@
   ],
   "permissions": ["identity"],
   "validDomains": [
-    "kkraj18.github.io"
+    "karttf.github.io"
   ]
 }
