@@ -790,7 +790,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     depthTest: false,
   });
   const nameplate = new THREE.Sprite(plateMat);
-  nameplate.position.set(0, 2.38, 0);
+  nameplate.position.set(0, 2.1, 0);
   nameplate.scale.set(2.3, 0.57, 1);
   nameplate.renderOrder = 20;
   group.add(nameplate);
@@ -2204,7 +2204,7 @@ export function createAtriumScene(container, options = {}) {
         depthTest: false,
       })
     );
-    plate.position.set(0, 1.72, -0.1);
+    plate.position.set(0, 1.66, -0.1);
     plate.scale.set(1.72, 0.43, 1);
     unit.add(plate);
 
