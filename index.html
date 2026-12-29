@@ -84,7 +84,7 @@
     </section>
 
     <!-- First page: how to use the atrium -->
-    <section id="guide" class="guide hidden" tabindex="-1" aria-label="Guide to the atrium">
+    <section id="guide" class="guide" tabindex="-1" aria-label="Guide to the atrium">
       <div class="guide-text">
         <img src="./technofocus-logo-light.png" alt="Technofocus" class="guide-logo" />
         <h1>Find your way around the 2027 Atrium</h1>
@@ -141,6 +141,13 @@
         <div class="guide-keys" aria-hidden="true"><span data-key="up">↑</span><span data-key="left">←</span><span data-key="down">↓</span><span data-key="right">→</span></div>
       </div>
     </section>
+    <script>
+      // The guide is on screen from the first moment. Links that open the theater, avatar or setup page skip it.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (q.has('configure') || q.get('view') === 'theater' || q.get('view') === 'avatar') document.getElementById('guide').classList.add('hidden');
+      })();
+    </script>
 
     <!-- Main Interactive HUD -->
     <div id="hud" class="hud hidden">
