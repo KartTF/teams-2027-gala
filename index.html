@@ -10,7 +10,7 @@
     <title>Technofocus New Year 2027 — Microsoft Teams Virtual Atrium</title>
     <meta
       name="description"
-      content="Step inside the Technofocus interactive 3D New Year 2027 Virtual Atrium built for Microsoft Teams. Read leadership wishes, pin team kudos, customize your avatar, and share an Adaptive Card."
+      content="Step inside the Technofocus interactive 3D New Year 2027 Virtual Atrium built for Microsoft Teams. Read leadership wishes, customize your avatar, and watch the 2027 Premiere."
     />
 
     <!-- Microsoft Teams & Open Graph Rich Link Preview -->
@@ -19,7 +19,7 @@
     <meta property="og:title" content="Technofocus — Happy New Year 2027 Virtual Atrium" />
     <meta
       property="og:description"
-      content="Join Technofocus colleagues in our interactive 3D 2027 celebration built for Microsoft Teams. Explore the leadership message, team kudos wall, and fireworks."
+      content="Join Technofocus colleagues in our interactive 3D 2027 celebration built for Microsoft Teams. Explore the leadership message, 2027 Premiere, and fireworks."
     />
     <meta property="og:url" content="https://karttf.github.io/teams-2027-gala/" />
     <meta property="og:image" content="https://karttf.github.io/teams-2027-gala/og-preview.jpg" />
@@ -43,7 +43,7 @@
         <h1>Happy New Year 2027</h1>
         <p id="fallback-message"></p>
         <p class="fallback-from" id="fallback-from"></p>
-        <button type="button" class="btn-primary" id="fallback-share-btn">Share in Teams</button>
+        <button type="button" class="btn-primary hidden" id="fallback-share-btn">Share in Teams</button>
       </div>
     </div>
 
@@ -201,14 +201,7 @@
           <span>Fireworks</span>
         </button>
 
-        <button type="button" id="open-kudos-btn" class="dock-btn">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" stroke-linejoin="round" />
-          </svg>
-          <span>Pin Kudos</span>
-        </button>
-
-        <button type="button" id="open-share-btn" class="dock-btn dock-btn-primary">
+        <button type="button" id="open-share-btn" class="dock-btn dock-btn-primary hidden">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -280,41 +273,6 @@
           Also includes a ready-to-sideload Teams App Manifest package in <code>teams-app/teams-2027-gala-manifest.zip</code>.
         </p>
       </div>
-    </section>
-
-    <!-- Pin Kudos Modal -->
-    <div id="kudos-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
-    <section id="kudos-modal" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="kudos-title">
-      <div class="drawer-handle" aria-hidden="true"></div>
-      <header class="drawer-header">
-        <div>
-          <p class="eyebrow">Team Kudos Wall</p>
-          <h2 id="kudos-title">Pin a 2027 Kudos Note</h2>
-        </div>
-        <button type="button" id="close-kudos-btn" class="card-close drawer-close" aria-label="Close kudos composer">×</button>
-      </header>
-
-      <form id="kudos-form" class="share-form" novalidate>
-        <div class="form-row">
-          <label class="field">
-            <span>Your name</span>
-            <input id="kudos-author-input" type="text" maxlength="28" placeholder="e.g. Jordan" />
-          </label>
-          <label class="field">
-            <span>Department / Role</span>
-            <input id="kudos-role-input" type="text" maxlength="26" placeholder="e.g. Engineering" />
-          </label>
-        </div>
-        <label class="field">
-          <span class="label-with-count">
-            <span>Shoutout or 2027 goal</span>
-            <small id="kudos-char-count">0 / 180</small>
-          </span>
-          <textarea id="kudos-text-input" rows="3" maxlength="180" placeholder="Thank a teammate or share a 2027 wish..." required></textarea>
-        </label>
-        <button type="submit" class="btn-primary btn-lg" style="width: 100%;">Pin Kudos to Atrium</button>
-        <p class="drawer-note">Saved locally on this browser. For shared org-wide kudos, connect Firebase or Azure Cosmos DB.</p>
-      </form>
     </section>
 
     <!-- 3-Column Avatar Studio -->

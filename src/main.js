@@ -13,7 +13,7 @@ import {
   shareToMeetingStage,
 } from './teamsIntegration.js';
 import { startLiveMembers, pickVisible } from './teamsMembers.js';
-import { buildKudosWallItems, saveUserKudos } from './kudosWall.js';
+import { buildKudosWallItems } from './kudosWall.js';
 import {
   AVATAR_STYLES,
   OUTFIT_COLORS,
@@ -200,9 +200,7 @@ function showKudosInspector(item) {
   }
   $('kudos-inspector-badge').textContent = item.isFeatured
     ? `◆ Leadership Message · ${item.company || state.leadership.company}`
-    : item.isUserWish
-      ? '◆ Pinned Team Kudos'
-      : '◆ Team 2027 Note';
+    : '◆ Team 2027 Note';
   $('kudos-inspector-body').textContent = `"${item.text}"`;
   $('kudos-inspector-author').textContent = item.role ? `— ${item.author} · ${item.role}` : `— ${item.author}`;
   card.classList.remove('hidden');
@@ -310,19 +308,6 @@ function openShareDrawer() {
 function closeShareDrawer() {
   $('share-backdrop').classList.add('hidden');
   $('share-drawer').classList.add('hidden');
-}
-
-function openKudosModal() {
-  $('kudos-author-input').value = state.avatarName === 'Colleague' ? '' : state.avatarName;
-  $('kudos-char-count').textContent = `${$('kudos-text-input').value.length} / 180`;
-  $('kudos-backdrop').classList.remove('hidden');
-  $('kudos-modal').classList.remove('hidden');
-  $('kudos-text-input').focus();
-}
-
-function closeKudosModal() {
-  $('kudos-backdrop').classList.add('hidden');
-  $('kudos-modal').classList.add('hidden');
 }
 
 function setupJoystick() {
@@ -614,32 +599,10 @@ function initEvents() {
     showToast('Fireworks launched');
   });
 
-  $('open-kudos-btn').addEventListener('click', openKudosModal);
-  $('close-kudos-btn').addEventListener('click', closeKudosModal);
-  $('kudos-backdrop').addEventListener('click', closeKudosModal);
-  $('kudos-text-input').addEventListener('input', () => {
-    $('kudos-char-count').textContent = `${$('kudos-text-input').value.length} / 180`;
-  });
-  $('kudos-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = clean($('kudos-text-input').value, 180);
-    if (!text) return showToast('Enter a short kudos message first');
-    const saved = saveUserKudos({
-      author: $('kudos-author-input').value || state.avatarName,
-      role: $('kudos-role-input').value || 'Team Member',
-      text,
-    });
-    if (saved) {
-      state.kudosItems = buildKudosWallItems(state.leadership);
-      sceneApi?.setKudosItems(state.kudosItems, { focusId: saved.id });
-      showKudosInspector(saved);
-      audioApi.playChime();
-      $('kudos-text-input').value = '';
-      closeKudosModal();
-      showToast('Kudos pinned to the 2027 atrium');
-    }
-  });
-
+  // Organiser tools stay out of guests' way: add ?edit=1 to the address to use them
+  const isOrganiser = new URLSearchParams(window.location.search).get('edit') === '1';
+  $('open-share-btn').classList.toggle('hidden', !isOrganiser);
+  $('fallback-share-btn').classList.toggle('hidden', !isOrganiser);
   $('open-share-btn').addEventListener('click', openShareDrawer);
   $('fallback-share-btn').addEventListener('click', openShareDrawer);
   $('close-share-btn').addEventListener('click', closeShareDrawer);
@@ -672,7 +635,6 @@ function initEvents() {
       }
       if (!$('avatar-modal').classList.contains('hidden')) closeAvatarStudio();
       if (!$('share-drawer').classList.contains('hidden')) closeShareDrawer();
-      if (!$('kudos-modal').classList.contains('hidden')) closeKudosModal();
     }
   });
 
@@ -808,7 +770,7 @@ if (state.leadership.isConfigure) {
     initEvents();
     startCountdown2027();
 
-    // Deep link support (?view=theater / ?view=kudos / ?view=avatar)
+    // Deep link support (?view=theater / ?view=avatar)
     if (state.leadership.view === 'theater') {
       state.entered = true;
       $('entry-overlay').classList.add('hidden');
@@ -816,12 +778,6 @@ if (state.leadership.isConfigure) {
       enterTheater({ directClick: false });
     } else if (state.leadership.view === 'avatar') {
       openAvatarStudio();
-    } else if (state.leadership.view === 'kudos') {
-      state.entered = true;
-      $('entry-overlay').classList.add('hidden');
-      $('hud').classList.remove('hidden');
-      sceneApi?.playEntrance();
-      openKudosModal();
     }
 
     // Automatically read Teams context, theme, meeting frameContext & notify native splash complete

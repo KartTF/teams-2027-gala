@@ -46,7 +46,7 @@ export function readLeadershipFromUrl(search = window.location.search, hash = wi
     role: rawRole || DEFAULT_LEADERSHIP_MESSAGE.role,
     team: parseTeamNames(new URLSearchParams(hash.replace(/^#/, '')).get('team')),
     msg: rawMsg || DEFAULT_LEADERSHIP_MESSAGE.msg,
-    view: ['theater', 'kudos', 'avatar', 'stage'].includes(rawView) ? rawView : 'stage',
+    view: ['theater', 'avatar', 'stage'].includes(rawView) ? rawView : 'stage',
     isConfigure,
     isPreview,
     hasCustomCompany: Boolean(rawCompany),

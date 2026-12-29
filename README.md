@@ -39,7 +39,7 @@ Deploy `dist/` to **GitHub Pages** (workflow included in `.github/workflows/depl
 
 ## Show Your Team's Names Without IT
 
-Open **Share in Teams**, paste names into **Team names in the atrium** (one per line, optional ` - Role`), then copy the link and post it. Everyone who opens that link sees those names. They live only in the link, after the `#`, and are not in this repository. Anyone with the link can read them. The Teams tab setup screen has the same box.
+Open the site with `?edit=1` at the end of the address (guests do not see the share button), choose **Share in Teams**, paste names into **Team names in the atrium** (one per line, optional ` - Role`), then copy the link and post it. Everyone who opens that link sees those names. They live only in the link, after the `#`, and are not in this repository. Anyone with the link can read them. The Teams tab setup screen has the same box.
 
 ## Show Live Teams Member Names (needs admin approval)
 

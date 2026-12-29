@@ -2667,7 +2667,7 @@ export function createAtriumScene(container, options = {}) {
       role: 'People & Ops',
       prefs: { style: 'female', outfit: 'violet', skin: 'warm', accessory: 'halo', photoDataUrl: '' },
       start: [8.4, -3.6],
-      msg: 'Pin a kudos note on the wall to celebrate a teammate!',
+      msg: 'Head to the theater for the 2027 Premiere!',
     },
   ];
 
