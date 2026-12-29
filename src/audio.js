@@ -1,4 +1,4 @@
-const MUTE_STORAGE_KEY = 'teams_2027_audio_muted';
+const MUTE_STORAGE_KEY = 'teams_2027_audio_muted_v2';
 
 // Energetic 120 BPM corporate New Year celebration progression: A -> F#m -> D -> E
 const BPM = 120;
@@ -43,6 +43,7 @@ export function createAtriumAudio() {
   } catch {
     isMuted = false;
   }
+  let preferMuted = isMuted;
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -236,12 +237,16 @@ export function createAtriumAudio() {
     return true;
   }
 
-  function setMuted(muted) {
+  // Only the visitor's own choice is remembered. The film pauses music with { remember: false }.
+  function setMuted(muted, { remember = true } = {}) {
     isMuted = Boolean(muted);
-    try {
-      window.localStorage.setItem(MUTE_STORAGE_KEY, String(isMuted));
-    } catch {
-      // Ignore storage errors
+    if (remember) {
+      preferMuted = isMuted;
+      try {
+        window.localStorage.setItem(MUTE_STORAGE_KEY, String(isMuted));
+      } catch {
+        // Ignore storage errors
+      }
     }
     if (!ctx || !masterGain) {
       if (!isMuted) start();
@@ -317,6 +322,7 @@ export function createAtriumAudio() {
     start,
     setMuted,
     toggleMute: () => setMuted(!isMuted),
+    restorePreference: () => setMuted(preferMuted, { remember: false }),
     isMuted: () => isMuted,
     getState: () => ({ contextState: ctx ? ctx.state : 'uninitialized', isPlaying, isMuted }),
     playChime,

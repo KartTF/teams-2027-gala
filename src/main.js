@@ -472,6 +472,8 @@ function initEvents() {
   $('toggle-mode-btn').addEventListener('click', () => {
     $('theater-controls').classList.add('hidden');
     sceneApi?.pauseVideoAudio();
+    audioApi.restorePreference();
+    syncAudioUI();
     const next = state.cameraMode === 'walk' ? 'orbit' : 'walk';
     state.cameraMode = next;
     const isWalk = next === 'walk';
@@ -493,7 +495,7 @@ function initEvents() {
     const unlocked = isVideoUnlocked();
     const hadMusicOn = !audioApi.isMuted();
     if (unlocked && directClick && hadMusicOn) {
-      audioApi.setMuted(true);
+      audioApi.setMuted(true, { remember: false });
       syncAudioUI();
     }
     if (unlocked) {
@@ -504,14 +506,14 @@ function initEvents() {
       onAudioState: (muted, fellBack) => {
         $('video-mute-btn').textContent = muted ? 'Sound On' : 'Mute Video';
         if (!muted) {
-          audioApi.setMuted(true);
+          audioApi.setMuted(true, { remember: false });
           syncAudioUI();
           if (directClick) {
             showToast('2027 Premiere playing with sound (music paused)');
           }
         } else {
           if (fellBack && hadMusicOn) {
-            audioApi.setMuted(false);
+            audioApi.setMuted(false, { remember: false });
             syncAudioUI();
           }
           if (directClick || fellBack) {
@@ -544,11 +546,11 @@ function initEvents() {
     const muted = sceneApi?.toggleVideoMute();
     $('video-mute-btn').textContent = muted ? 'Sound On' : 'Mute Video';
     if (!muted) {
-      audioApi.setMuted(true);
+      audioApi.setMuted(true, { remember: false });
       syncAudioUI();
       showToast('Video sound on (background music paused)');
     } else {
-      audioApi.setMuted(false);
+      audioApi.setMuted(false, { remember: false });
       syncAudioUI();
       showToast('Video muted (background music resumed)');
     }
@@ -565,7 +567,7 @@ function initEvents() {
       showToast(`🔒 ${premiereConfig.subtitle}`);
       return;
     }
-    audioApi.setMuted(true);
+    audioApi.setMuted(true, { remember: false });
     syncAudioUI();
     sceneApi?.pauseVideoAudio();
     const modalVideo = $('modal-video-el');
@@ -584,7 +586,7 @@ function initEvents() {
   $('video-back-btn').addEventListener('click', () => {
     $('theater-controls').classList.add('hidden');
     sceneApi?.pauseVideoAudio();
-    audioApi.setMuted(false);
+    audioApi.restorePreference();
     syncAudioUI();
     state.cameraMode = 'orbit';
     $('toggle-mode-btn').classList.remove('active');
