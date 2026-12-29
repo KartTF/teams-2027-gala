@@ -12,6 +12,7 @@ import {
   registerTeamsTabConfig,
   shareToMeetingStage,
 } from './teamsIntegration.js';
+import { initGuide } from './guide.js';
 import { startLiveMembers, pickVisible } from './teamsMembers.js';
 import { buildKudosWallItems } from './kudosWall.js';
 import {
@@ -786,6 +787,17 @@ if (state.leadership.isConfigure) {
       enterTheater({ directClick: false });
     } else if (state.leadership.view === 'avatar') {
       openAvatarStudio();
+    } else {
+      const guide = initGuide({
+        team: state.leadership.team,
+        getFilm: () => {
+          const at = formatIstDateTime(premiereConfig.releaseAtMs);
+          return { open: isVideoUnlocked(), when: at ? `${at.datePart.replace(/ \d{4}$/, '')} at ${at.timePart} IST` : premiereConfig.badgeLabel };
+        },
+        onContinue: () => $('entry-avatar-name').focus({ preventScroll: true }),
+      });
+      $('entry-guide-btn').addEventListener('click', guide.open);
+      guide.open();
     }
 
     // Automatically read Teams context, theme, meeting frameContext & notify native splash complete
