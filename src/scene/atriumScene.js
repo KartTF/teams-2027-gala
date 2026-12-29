@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
+import { pickSpot, steer } from './stroll.js';
 import { buildHumanBody, buildHumanHead } from './humanAvatar.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gentilisBold from 'three/examples/fonts/gentilis_bold.typeface.json';
@@ -2284,16 +2285,17 @@ export function createAtriumScene(container, options = {}) {
     new THREE.TorusGeometry(6.25, 0.032, 8, 128),
     new THREE.MeshBasicMaterial({ color: '#75e0ff', transparent: true, opacity: 0.62 })
   );
-  orbitRing1.position.y = 2.3;
-  orbitRing1.rotation.set(Math.PI * 0.42, 0.2, 0.15);
+  // Kept above head height so nobody walks through them
+  orbitRing1.position.y = 3.2;
+  orbitRing1.rotation.set(Math.PI * 0.5 - 0.07, 0.04, 0);
   monumentGroup.add(orbitRing1);
 
   const orbitRing2 = new THREE.Mesh(
     new THREE.TorusGeometry(5.6, 0.022, 8, 128),
     new THREE.MeshBasicMaterial({ color: '#8f96ff', transparent: true, opacity: 0.52 })
   );
-  orbitRing2.position.y = 2.3;
-  orbitRing2.rotation.set(Math.PI * 0.58, -0.35, -0.2);
+  orbitRing2.position.y = 3.2;
+  orbitRing2.rotation.set(Math.PI * 0.5 + 0.08, -0.05, 0);
   monumentGroup.add(orbitRing2);
 
   // 4 Cyan/Silver Sparkler Fountains flanking plinth
@@ -2515,8 +2517,8 @@ export function createAtriumScene(container, options = {}) {
     }
 
     // Keep smoothly outside the central 2027 monument plinth
-    const bx = 5.1;
-    const bz = 1.55;
+    const bx = 6.0;
+    const bz = 2.1;
     if (Math.abs(nx) < bx && Math.abs(nz) < bz) {
       if (bz - Math.abs(nz) < bx - Math.abs(nx)) nz = nz >= 0 ? bz : -bz;
       else nx = nx >= 0 ? bx : -bx;
@@ -2619,21 +2621,13 @@ export function createAtriumScene(container, options = {}) {
   }
 
   function pickColleagueWaypoint(col) {
-    for (let i = 0; i < 10; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = 6.3 + Math.random() * 8.2;
-      const tx = Math.cos(ang) * rad;
-      const tz = Math.sin(ang) * rad;
-      if (Math.hypot(tx, tz) < 16.5 && !(Math.abs(tx) < 5.9 && Math.abs(tz) < 2.45)) {
-        col.target = new THREE.Vector2(tx, tz);
-        col.faceTarget = new THREE.Vector2(0, 0);
-        col.stuckTimer = 0;
-        col.lastCheckPos.set(col.avatar.group.position.x, col.avatar.group.position.z);
-        return;
-      }
-    }
-    col.target = new THREE.Vector2(0, 8.2);
+    const others = colleagues.filter((o) => o !== col && o.avatar.group.visible).map((o) => o.avatar.group.position);
+    const spot = pickSpot([...others, ...kudosNodes.map((n) => n.group.position)]);
+    col.walkTime = 0;
+    col.target = new THREE.Vector2(spot.x, spot.z);
+    col.faceTarget = new THREE.Vector2(0, 0);
     col.stuckTimer = 0;
+    col.lastCheckPos.set(col.avatar.group.position.x, col.avatar.group.position.z);
   }
 
   // Celebration Pulse Rings
@@ -3120,39 +3114,25 @@ export function createAtriumScene(container, options = {}) {
       let sn = 0;
 
       if (col.target) {
-        let dx = col.target.x - gp.x;
-        let dz = col.target.y - gp.z;
-        const d = Math.hypot(dx, dz);
-        const dp = Math.hypot(gp.x - avatar.group.position.x, gp.z - avatar.group.position.z);
-        if (d < 0.42 || dp < 1.35) {
+        const d = Math.hypot(col.target.x - gp.x, col.target.y - gp.z);
+        const px = avatar.group.position.x - gp.x;
+        const pz = avatar.group.position.z - gp.z;
+        const dp = Math.hypot(px, pz);
+        // Stop for the visitor only when walking towards them, so nobody gets held in place
+        const meeting = dp < 1.35 && px * (col.target.x - gp.x) + pz * (col.target.y - gp.z) > 0;
+        col.walkTime = (col.walkTime || 0) + dt;
+        if (d < 0.7 || meeting || col.walkTime > 18) {
           col.target = null;
           col.waitTimer = 2.2 + Math.random() * 2.8;
-          if (dp < 1.35) col.faceTarget = new THREE.Vector2(avatar.group.position.x, avatar.group.position.z);
+          if (meeting) col.faceTarget = new THREE.Vector2(avatar.group.position.x, avatar.group.position.z);
         } else {
-          dx /= d;
-          dz /= d;
-          const crossing = (gp.z > 1.2 && col.target.y < -1.2) || (gp.z < -1.2 && col.target.y > 1.2);
-          if (Math.abs(gp.x) < 6.1 && Math.abs(gp.z) < 2.8 && (crossing || Math.abs(gp.z) < 1.9)) {
-            const detourX = (gp.x >= 0 ? 6.5 : -6.5) - gp.x;
-            const detourZ = -gp.z;
-            const dl = Math.hypot(detourX, detourZ) || 1;
-            dx = dx * 0.25 + (detourX / dl) * 0.95;
-            dz = dz * 0.25 + (detourZ / dl) * 0.95;
-          }
-          for (let j = 0; j < colleagues.length; j++) {
-            if (j === i || !colleagues[j].avatar.group.visible) continue;
-            const op = colleagues[j].avatar.group.position;
-            const sx = gp.x - op.x;
-            const sz = gp.z - op.z;
-            const sd = Math.hypot(sx, sz);
-            if (sd > 0.001 && sd < 1.55) {
-              dx += (sx / sd) * (1.55 - sd) * 0.9;
-              dz += (sz / sd) * (1.55 - sd) * 0.9;
-            }
-          }
-          const fl = Math.hypot(dx, dz) || 1;
-          dx /= fl;
-          dz /= fl;
+          const obstacles = kudosNodes.map((n) => ({ x: n.group.position.x, z: n.group.position.z, gap: 1.5 }));
+          colleagues.forEach((o, j) => {
+            if (j !== i && o.avatar.group.visible) obstacles.push({ x: o.avatar.group.position.x, z: o.avatar.group.position.z, gap: 1.55 });
+          });
+          const dir = steer(gp, { x: col.target.x, z: col.target.y }, obstacles);
+          const dx = dir.x;
+          const dz = dir.z;
           const next = clampAvatarPos(gp.x + dx * 1.7 * dt, gp.z + dz * 1.7 * dt, { allowTheater: false });
           gp.x = next.x;
           gp.z = next.z;
