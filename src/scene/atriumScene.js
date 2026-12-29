@@ -2308,6 +2308,7 @@ export function createAtriumScene(container, options = {}) {
     person.add(hair);
     if (style === 'female') {
       const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), hMat);
+      bun.name = 'bun';
       bun.position.set(0, 1.36, -0.29);
       person.add(bun);
     }
@@ -2341,6 +2342,9 @@ export function createAtriumScene(container, options = {}) {
       role,
       quote,
       unit,
+      plate,
+      skinMat: sMat,
+      bun: person.getObjectByName('bun'),
       head,
       person,
       leftArm,
@@ -2369,6 +2373,7 @@ export function createAtriumScene(container, options = {}) {
   function triggerTheaterCheer() {
     globalCheerTimer = 3.2;
     seatedMembers.forEach((sm) => {
+      if (!sm.unit.visible) return;
       sm.cheerTimer = 2.6 + Math.random() * 0.9;
       spawnReactionBurst(sm.unit.position, 2);
     });
@@ -2694,6 +2699,41 @@ export function createAtriumScene(container, options = {}) {
     };
   });
 
+  // Replaces the sample colleagues with real Teams members. Real people get one neutral look and
+  // no quote, so the app never guesses anyone's appearance or puts words in their mouth.
+  let liveMembersApplied = false;
+  const slotKeys = [];
+  function setTeamMembers(members = []) {
+    if (disposed) return;
+    const total = colleagues.length + seatedMembers.length;
+    for (let i = 0; i < total; i++) {
+      const m = members[i];
+      const col = colleagues[i];
+      const seat = col ? null : seatedMembers[i - colleagues.length];
+      (col ? col.avatar.group : seat.unit).visible = Boolean(m);
+      if (!liveMembersApplied) {
+        if (col) col.avatar.applyPrefs({ ...col.cfg.prefs, style: 'classic', accessory: 'headset' });
+        else {
+          seat.skinMat.color.set('#b9c4f5');
+          if (seat.bun) seat.bun.visible = false;
+        }
+      }
+      if (!m) continue;
+      const key = `${m.id}|${m.name}|${m.status}`;
+      if (slotKeys[i] === key) continue;
+      slotKeys[i] = key;
+      if (col) {
+        col.cfg = { ...col.cfg, name: m.name, role: m.status, msg: '' };
+        col.avatar.setName(m.name, m.status);
+      } else {
+        Object.assign(seat, { name: m.name, role: m.status, quote: '' });
+        seat.plate.material.map.dispose();
+        seat.plate.material.map = createNameplateTexture(m.name, m.status);
+      }
+    }
+    liveMembersApplied = true;
+  }
+
   function pickColleagueWaypoint(col) {
     for (let i = 0; i < 10; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -2848,7 +2888,7 @@ export function createAtriumScene(container, options = {}) {
       const hit = raycaster.intersectObjects(seatedHitMeshes, false);
       if (hit.length) {
         const sm = seatedMembers[hit[0].object.userData.seatIndex];
-        if (sm) {
+        if (sm?.unit.visible) {
           sm.cheerTimer = 2.8;
           spawnReactionBurst(sm.unit.position, 3);
           spawnPulse(sm.unit.position);
@@ -2894,7 +2934,7 @@ export function createAtriumScene(container, options = {}) {
       const hit = raycaster.intersectObjects(colHitMeshes, false);
       if (hit.length) {
         const col = colleagues[hit[0].object.userData.colIndex];
-        if (col) {
+        if (col?.avatar.group.visible) {
           col.target = null;
           col.waitTimer = 3.6;
           col.faceTarget = new THREE.Vector2(avatar.group.position.x, avatar.group.position.z);
@@ -3215,7 +3255,7 @@ export function createAtriumScene(container, options = {}) {
             dz = dz * 0.25 + (detourZ / dl) * 0.95;
           }
           for (let j = 0; j < colleagues.length; j++) {
-            if (j === i) continue;
+            if (j === i || !colleagues[j].avatar.group.visible) continue;
             const op = colleagues[j].avatar.group.position;
             const sx = gp.x - op.x;
             const sz = gp.z - op.z;
@@ -3321,7 +3361,7 @@ export function createAtriumScene(container, options = {}) {
     autoReactionTimer -= dt;
     if (autoReactionTimer <= 0 && seatedMembers.length > 0) {
       const randMember = seatedMembers[Math.floor(Math.random() * seatedMembers.length)];
-      spawnReactionBurst(randMember.unit.position, 1);
+      if (randMember.unit.visible) spawnReactionBurst(randMember.unit.position, 1);
       autoReactionTimer = cameraMode === 'theater' ? 0.95 + Math.random() * 0.9 : 2.2 + Math.random() * 1.4;
     }
 
@@ -3537,6 +3577,8 @@ export function createAtriumScene(container, options = {}) {
       joystick.x = Math.max(-1, Math.min(1, x));
       joystick.y = Math.max(-1, Math.min(1, y));
     },
+    memberSlots: colleagues.length + seatedMembers.length,
+    setTeamMembers,
     setAvatarName: (name) => avatar.setName(name),
     setAvatarPrefs: (prefs) => avatar.applyPrefs(prefs),
     focusAvatarFront,

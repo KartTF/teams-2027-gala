@@ -3,6 +3,8 @@ import {
   DEFAULT_LEADERSHIP_MESSAGE,
   readLeadershipFromUrl,
   buildTeamsShareUrl,
+  parseTeamNames,
+  formatTeamNames,
   buildTeamsDeepShareHref,
   buildAdaptiveCardJson,
   initTeamsContext,
@@ -10,6 +12,7 @@ import {
   registerTeamsTabConfig,
   shareToMeetingStage,
 } from './teamsIntegration.js';
+import { startLiveMembers, pickVisible } from './teamsMembers.js';
 import { buildKudosWallItems, saveUserKudos } from './kudosWall.js';
 import {
   AVATAR_STYLES,
@@ -99,6 +102,24 @@ function syncTheaterControlsUI() {
 
 const audioApi = createAtriumAudio();
 let sceneApi = null;
+let enterTheater = () => {};
+let sharedTeamTimer = null;
+
+// Names typed into the share link. Needs no sign-in; live Teams names replace them when configured.
+function showSharedTeam() {
+  window.clearInterval(sharedTeamTimer);
+  const { team } = state.leadership;
+  if (!team.length || !sceneApi) return;
+  let turn = 0;
+  const show = () => {
+    const members = team
+      .filter((m) => m.name.toLowerCase() !== state.avatarName.toLowerCase())
+      .map((m) => ({ id: m.name, name: m.name, status: m.role, rank: 0 }));
+    sceneApi.setTeamMembers(pickVisible(members, sceneApi.memberSlots, turn++));
+  };
+  show();
+  sharedTeamTimer = window.setInterval(show, 60000);
+}
 let toastTimer = null;
 
 function showToast(text) {
@@ -260,6 +281,7 @@ function getDraftLeadership() {
     leader: clean($('input-leader').value, 40),
     role: clean($('input-role').value, 40),
     msg: clean($('input-msg').value, 240),
+    team: parseTeamNames($('input-team').value),
   };
 }
 
@@ -277,6 +299,7 @@ function openShareDrawer() {
     $('input-leader').value = state.leadership.hasCustomLeader ? state.leadership.leader : '';
     $('input-role').value = state.leadership.hasCustomRole ? state.leadership.role : '';
     $('input-msg').value = state.leadership.hasCustomMsg ? state.leadership.msg : DEFAULT_LEADERSHIP_MESSAGE.msg;
+    $('input-team').value = formatTeamNames(state.leadership.team);
     $('share-drawer').dataset.init = '1';
   }
   refreshShareDrawer();
@@ -353,6 +376,7 @@ function initEvents() {
     updateAvatarName($('entry-avatar-name').value || state.avatarName);
     $('entry-overlay').classList.add('leaving');
     $('hud').classList.remove('hidden');
+    showSharedTeam();
     sceneApi?.playEntrance();
     audioApi.start();
     syncAudioUI();
@@ -476,7 +500,7 @@ function initEvents() {
   });
 
   // Watch TF 2027 Video Theater Controls
-  const enterTheater = ({ directClick = true } = {}) => {
+  enterTheater = ({ directClick = true } = {}) => {
     $('joystick-zone').classList.add('hidden-mode');
     $('controls-hint').style.opacity = '0';
     $('theater-controls').classList.remove('hidden');
@@ -620,7 +644,7 @@ function initEvents() {
   $('fallback-share-btn').addEventListener('click', openShareDrawer);
   $('close-share-btn').addEventListener('click', closeShareDrawer);
   $('share-backdrop').addEventListener('click', closeShareDrawer);
-  ['input-company', 'input-leader', 'input-role', 'input-msg'].forEach((id) => {
+  ['input-company', 'input-leader', 'input-role', 'input-msg', 'input-team'].forEach((id) => {
     $(id).addEventListener('input', refreshShareDrawer);
   });
   $('copy-link-btn').addEventListener('click', () => copyText($('generated-link').value, 'Teams link copied!'));
@@ -631,7 +655,8 @@ function initEvents() {
   $('preview-here-btn').addEventListener('click', () => {
     const url = buildTeamsShareUrl(getDraftLeadership());
     window.history.replaceState({}, '', url);
-    state.leadership = readLeadershipFromUrl(new URL(url).search);
+    state.leadership = readLeadershipFromUrl(new URL(url).search, new URL(url).hash);
+    showSharedTeam();
     applyLeadershipUI(state.leadership);
     state.kudosItems = buildKudosWallItems(state.leadership);
     sceneApi?.setKudosItems(state.kudosItems, { focusId: 'featured-leadership' });
@@ -681,7 +706,7 @@ function setupScene() {
       onCelebrate: () => audioApi.playChime(),
       onColleagueGreet: (name, role, msg) => {
         audioApi.playChime();
-        showToast(`${name} (${role}): "${msg}"`);
+        showToast(msg ? `${name} (${role}): "${msg}"` : role ? `${name} · ${role}` : name);
       },
       onVideoLockedClick: () => {
         audioApi.playChime();
@@ -756,6 +781,7 @@ if (state.leadership.isConfigure) {
   $('cfg-leader').value = state.leadership.hasCustomLeader ? state.leadership.leader : 'Akash Jain & Ranjana Jain';
   $('cfg-role').value = state.leadership.hasCustomRole ? state.leadership.role : 'Technofocus Leadership';
   $('cfg-msg').value = state.leadership.msg;
+  $('cfg-team').value = formatTeamNames(state.leadership.team);
   initTeamsContext({ onThemeChange: applyTeamsTheme }).then((ctx) => {
     if (ctx?.inTeams) {
       applyTeamsTheme(ctx.theme);
@@ -766,6 +792,7 @@ if (state.leadership.isConfigure) {
         role: $('cfg-role').value.trim() || 'Technofocus Leadership',
         msg: $('cfg-msg').value.trim() || DEFAULT_LEADERSHIP_MESSAGE.msg,
         view: $('cfg-view').value,
+        team: parseTeamNames($('cfg-team').value),
       }));
       notifyTeamsReady();
     }
@@ -777,6 +804,7 @@ if (state.leadership.isConfigure) {
     updateAvatarPhotoUI();
     syncAudioUI();
     setupScene();
+    showSharedTeam();
     initEvents();
     startCountdown2027();
 
@@ -808,6 +836,18 @@ if (state.leadership.isConfigure) {
         }
         notifyTeamsReady();
         showToast(`Connected to Microsoft Teams${ctx.teamName ? ` · ${ctx.teamName}` : ''}`);
+        if (sceneApi) {
+          startLiveMembers(ctx, {
+            slots: sceneApi.memberSlots,
+            onMembers: (visible) => {
+              window.clearInterval(sharedTeamTimer);
+              sceneApi.setTeamMembers(visible);
+            },
+          }).then((status) => {
+            if (status === 'live') showToast('Your Teams colleagues are here');
+            else if (status === 'failed') showToast('Could not load live Teams names');
+          });
+        }
       }
     });
   })();

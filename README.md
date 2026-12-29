@@ -37,6 +37,32 @@ Deploy `dist/` to **GitHub Pages** (workflow included in `.github/workflows/depl
 
 > **Note:** On **Teams Channel / Workflows**, paste the copied **Adaptive Card JSON** from the in-app **Share in Teams** drawer into a "Post card in a chat or channel" action to announce 2027 with a clickable button and preview banner.
 
+## Show Your Team's Names Without IT
+
+Open **Share in Teams**, paste names into **Team names in the atrium** (one per line, optional ` - Role`), then copy the link and post it. Everyone who opens that link sees those names. They live only in the link, after the `#`, and are not in this repository. Anyone with the link can read them. The Teams tab setup screen has the same box.
+
+## Show Live Teams Member Names (needs admin approval)
+
+Inside Teams, the sample colleagues are replaced by real people, online first, refreshed every minute. There are 11 places; in larger teams people take turns.
+
+| Where the app is opened | Whose names appear |
+| --- | --- |
+| Channel tab | Members of that team |
+| Group chat or meeting | Members of that chat |
+| Personal app | Members of the team set in `defaultTeamId` |
+| Ordinary browser | Sample colleagues only |
+
+One-time setup by a Microsoft 365 admin:
+
+1. In the [Azure portal](https://portal.azure.com), open **App registrations > New registration**. Choose **this organizational directory only**.
+2. Set the redirect URI type to **Single-page application (SPA)** and enter `brk-multihub://karttf.github.io`.
+3. Under **API permissions > Microsoft Graph > Delegated**, add `TeamMember.Read.All`, `Chat.ReadBasic` and `Presence.Read.All`, then select **Grant admin consent**.
+4. Put the **Application (client) ID** and **Directory (tenant) ID** in `public/teams-config.json`. These are identifiers, not secrets. Never add a client secret.
+5. For the personal app, set `defaultTeamId`: in Teams choose **... > Get link to team** and copy the `groupId` value.
+6. Run `npm run pack:teams` and upload the new zip to Teams.
+
+Set `"showPresence": false` to show names without Available/Busy status. If sign-in fails, the sample colleagues stay.
+
 ## Change the 2027 Premiere Launch Time (No Code Needed)
 
 Edit `public/premiere-config.json` directly on GitHub.com (pencil icon → **Commit changes**):

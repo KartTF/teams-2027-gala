@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(process.cwd());
@@ -12,6 +12,15 @@ for (const file of required) {
   if (!existsSync(full)) {
     throw new Error(`Missing required Teams manifest file: ${full}`);
   }
+}
+
+// Copy the Entra app ID into the manifest so an admin can review its permissions in Teams admin center
+const { clientId } = JSON.parse(readFileSync(join(root, 'public', 'teams-config.json'), 'utf8'));
+if (clientId) {
+  const manifestPath = join(teamsDir, 'manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  manifest.webApplicationInfo = { id: clientId, resource: `api://karttf.github.io/${clientId}` };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 mkdirSync(teamsDir, { recursive: true });

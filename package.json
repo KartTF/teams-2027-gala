@@ -10,6 +10,7 @@
     "pack:teams": "node scripts/pack-teams.mjs"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.32.0",
     "@microsoft/teams-js": "^2.33.0",
     "three": "^0.172.0"
   },

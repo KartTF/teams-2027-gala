@@ -13,7 +13,24 @@ function clean(value, max) {
   return value.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-export function readLeadershipFromUrl(search = window.location.search) {
+/** Accepts one name per line, or a pasted list split by ; or , with an optional " - Role". */
+export function parseTeamNames(text) {
+  const seen = new Set();
+  const team = [];
+  for (const entry of String(text || '').split(/[\n;,]+/)) {
+    const [rawName, ...rest] = entry.replace(/<[^>]*>/g, '').split(/\s+[-–—]\s+/);
+    const name = clean(rawName, 22);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    team.push({ name, role: clean(rest.join(' '), 24) });
+    if (team.length === 60) break;
+  }
+  return team;
+}
+
+export const formatTeamNames = (team = []) => team.map((m) => (m.role ? `${m.name} - ${m.role}` : m.name)).join('\n');
+
+export function readLeadershipFromUrl(search = window.location.search, hash = window.location.hash) {
   const params = new URLSearchParams(search);
   const rawCompany = clean(params.get('company'), 40);
   const rawLeader = clean(params.get('leader'), 40);
@@ -27,6 +44,7 @@ export function readLeadershipFromUrl(search = window.location.search) {
     company: rawCompany || DEFAULT_LEADERSHIP_MESSAGE.company,
     leader: rawLeader || DEFAULT_LEADERSHIP_MESSAGE.leader,
     role: rawRole || DEFAULT_LEADERSHIP_MESSAGE.role,
+    team: parseTeamNames(new URLSearchParams(hash.replace(/^#/, '')).get('team')),
     msg: rawMsg || DEFAULT_LEADERSHIP_MESSAGE.msg,
     view: ['theater', 'kudos', 'avatar', 'stage'].includes(rawView) ? rawView : 'stage',
     isConfigure,
@@ -38,7 +56,7 @@ export function readLeadershipFromUrl(search = window.location.search) {
   };
 }
 
-export function buildTeamsShareUrl({ company, leader, role, msg, view }, baseHref = window.location.href) {
+export function buildTeamsShareUrl({ company, leader, role, msg, view, team }, baseHref = window.location.href) {
   const url = new URL(baseHref);
   url.search = '';
   url.hash = '';
@@ -54,6 +72,8 @@ export function buildTeamsShareUrl({ company, leader, role, msg, view }, baseHre
   if (r) url.searchParams.set('role', r);
   if (m) url.searchParams.set('msg', m);
   if (v && v !== 'stage') url.searchParams.set('view', v);
+  // Names go after the # so browsers never send them to the web host
+  if (team?.length) url.hash = new URLSearchParams({ team: formatTeamNames(team) }).toString();
 
   return url.toString();
 }
@@ -171,6 +191,10 @@ export async function initTeamsContext({ onThemeChange } = {}) {
       frameContext,
       teamName: context?.team?.displayName || '',
       channelName: context?.channel?.displayName || '',
+      teamId: context?.team?.groupId || '',
+      chatId: context?.chat?.id || '',
+      userId: context?.user?.id || '',
+      loginHint: context?.user?.loginHint || context?.user?.userPrincipalName || '',
       userName: clean(userName, 24),
     };
   } catch {
@@ -208,6 +232,7 @@ export function registerTeamsTabConfig(getConfigValues) {
         role: cfg.role,
         msg: cfg.msg,
         view: cfg.view,
+        team: cfg.team,
       });
 
       microsoftTeams.pages.config
