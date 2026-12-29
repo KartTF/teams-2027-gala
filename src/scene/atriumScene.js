@@ -556,7 +556,7 @@ function createNameplateTexture(name, role = '', photo = null) {
   const ctx = canvas.getContext('2d');
   ctx.scale(2, 2);
 
-  const label = (name || 'Colleague').slice(0, 22);
+  const label = (name || 'Colleague').slice(0, 28);
   const photoSize = photo ? 112 : 0;
   ctx.font = '600 36px "Segoe UI", system-ui, sans-serif';
   const textWidth = Math.min(photo ? 320 : 430, ctx.measureText(label).width);
