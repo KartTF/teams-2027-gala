@@ -546,38 +546,55 @@ function createShimmerOverlayMaterial(phase = 0, tint = '#8ce9ff') {
   });
 }
 
-function createNameplateTexture(name, role = '') {
+/** Name label. With a photo it reads like a Teams profile: picture on the left, name beside it. */
+function createNameplateTexture(name, role = '', photo = null) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  // Twice the size it is drawn at, so photos and text stay sharp
+  canvas.width = 1024;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 512, 128);
+  ctx.scale(2, 2);
 
   const label = (name || 'Colleague').slice(0, 22);
+  const photoSize = photo ? 112 : 0;
   ctx.font = '600 36px "Segoe UI", system-ui, sans-serif';
-  const textWidth = Math.min(430, ctx.measureText(label).width);
-  const pillW = Math.max(190, textWidth + 72);
-  const pillH = role ? 88 : 68;
+  const textWidth = Math.min(photo ? 320 : 430, ctx.measureText(label).width);
+  const pillW = photo ? photoSize + textWidth + 46 : Math.max(190, textWidth + 72);
+  const pillH = role ? 88 : photo ? 76 : 68;
   const x = (512 - pillW) * 0.5;
   const y = (128 - pillH) * 0.5;
 
   ctx.beginPath();
-  ctx.roundRect(x, y, pillW, pillH, 24);
+  ctx.roundRect(x, y, pillW, pillH, photo ? pillH / 2 : 24);
   ctx.fillStyle = 'rgba(15, 19, 38, 0.86)';
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(117, 224, 255, 0.78)';
-  ctx.stroke();
+  if (!photo) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(117, 224, 255, 0.78)';
+    ctx.stroke();
+  }
 
+  const textX = photo ? x + photoSize + 14 + textWidth * 0.5 : 256;
+  const maxW = photo ? textWidth : pillW - 40;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f2f6ff';
-  ctx.fillText(label, 256, role ? 52 : 65, pillW - 40);
+  ctx.fillText(label, textX, role ? 52 : 65, maxW);
 
   if (role) {
     ctx.font = '500 21px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = '#9aa8ff';
-    ctx.fillText(role.slice(0, 24), 256, 86, pillW - 40);
+    ctx.fillText(role.slice(0, 24), textX, 86, maxW);
+  }
+
+  if (photo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x + photoSize * 0.5, 64, photoSize * 0.5, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(photo, x, 64 - photoSize * 0.5, photoSize, photoSize);
+    ctx.restore();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -780,7 +797,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
 
   let haloMesh = null;
   let human = null;
-  let photoTex = null;
+  let photoImg = null;
   let buildVersion = 0;
   const mats = [];
   const geos = [];
@@ -800,16 +817,25 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     mats.forEach((m) => m.dispose());
     geos.length = 0;
     mats.length = 0;
-    if (photoTex) {
-      photoTex.dispose();
-      photoTex = null;
-    }
     haloMesh = null;
     human = null;
   }
 
   function applyPrefs(prefs = DEFAULT_AVATAR_PREFS) {
     clearBody();
+    if (prefs.photoDataUrl) {
+      const myVer = buildVersion;
+      const img = new Image();
+      img.onload = () => {
+        if (myVer !== buildVersion) return;
+        photoImg = img;
+        redrawNameplate();
+      };
+      img.src = prefs.photoDataUrl;
+    } else if (photoImg) {
+      photoImg = null;
+      redrawNameplate();
+    }
     const outfit = getOutfitOption(prefs.outfit);
     const skin = getSkinOption(prefs.skin);
     const style = prefs.style || 'classic';
@@ -881,43 +907,16 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     if (human) {
       headGroup = new THREE.Group();
       headGroup.scale.setScalar(0.62);
-      if (prefs.photoDataUrl) headGroup.position.z = 0.04; // keep the photo in front of the face
       human.head.add(headGroup);
       headY = 0;
     } else {
       headGroup = bodyGroup;
-      const head = new THREE.Mesh(tg(new THREE.SphereGeometry(0.215, 24, 20)), prefs.photoDataUrl ? skinMat : outfitMat);
+      const head = new THREE.Mesh(tg(new THREE.SphereGeometry(0.215, 24, 20)), outfitMat);
       head.position.y = headY;
       bodyGroup.add(head);
     }
 
-    if (prefs.photoDataUrl) {
-      const bezel = new THREE.Mesh(tg(new THREE.TorusGeometry(0.245, 0.026, 12, 36)), trimMat);
-      bezel.position.set(0, headY, 0.21);
-      headGroup.add(bezel);
-
-      const backDisc = new THREE.Mesh(tg(new THREE.CircleGeometry(0.242, 32)), trimMat);
-      backDisc.position.set(0, headY, 0.198);
-      backDisc.rotation.y = Math.PI;
-      headGroup.add(backDisc);
-
-      const myVer = buildVersion;
-      const img = new Image();
-      img.onload = () => {
-        if (myVer !== buildVersion) return;
-        if (photoTex) photoTex.dispose();
-        photoTex = new THREE.Texture(img);
-        photoTex.colorSpace = THREE.SRGBColorSpace;
-        photoTex.needsUpdate = true;
-        const disc = new THREE.Mesh(
-          tg(new THREE.CircleGeometry(0.236, 36)),
-          tm(new THREE.MeshBasicMaterial({ map: photoTex }))
-        );
-        disc.position.set(0, headY, 0.214);
-        headGroup.add(disc);
-      };
-      img.src = prefs.photoDataUrl;
-    } else if (style === 'classic') {
+    if (style === 'classic') {
       const visor = new THREE.Mesh(
         tg(new THREE.SphereGeometry(0.18, 20, 12, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.28)),
         tm(
@@ -972,6 +971,13 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     }
   }
 
+  function redrawNameplate() {
+    const old = plateMat.map;
+    plateMat.map = createNameplateTexture(name, role, photoImg);
+    plateMat.needsUpdate = true;
+    old?.dispose();
+  }
+
   applyPrefs(initialPrefs);
 
   return {
@@ -985,10 +991,9 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     },
     aura,
     setName(nextName, nextRole = role) {
-      const old = plateMat.map;
-      plateMat.map = createNameplateTexture(nextName, nextRole);
-      plateMat.needsUpdate = true;
-      old?.dispose();
+      name = nextName;
+      role = nextRole;
+      redrawNameplate();
     },
     applyPrefs,
     dispose: clearBody,
