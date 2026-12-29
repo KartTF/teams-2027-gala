@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
+import { buildHumanBody, buildHumanHead } from './humanAvatar.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gentilisBold from 'three/examples/fonts/gentilis_bold.typeface.json';
 import {
@@ -778,6 +779,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
   group.add(nameplate);
 
   let haloMesh = null;
+  let human = null;
   let photoTex = null;
   let buildVersion = 0;
   const mats = [];
@@ -803,6 +805,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
       photoTex = null;
     }
     haloMesh = null;
+    human = null;
   }
 
   function applyPrefs(prefs = DEFAULT_AVATAR_PREFS) {
@@ -844,126 +847,9 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
 
     let headY = 1.48;
 
-    if (style === 'female') {
-      const profile = [
-        new THREE.Vector2(0, 0),
-        new THREE.Vector2(0.46, 0),
-        new THREE.Vector2(0.4, 0.26),
-        new THREE.Vector2(0.28, 0.58),
-        new THREE.Vector2(0.18, 0.85),
-        new THREE.Vector2(0.23, 1.07),
-        new THREE.Vector2(0.15, 1.2),
-        new THREE.Vector2(0, 1.22),
-      ];
-      const gown = new THREE.Mesh(tg(new THREE.LatheGeometry(profile, 26)), outfitMat);
-      gown.position.y = 0.04;
-      bodyGroup.add(gown);
-
-      const belt = new THREE.Mesh(tg(new THREE.TorusGeometry(0.195, 0.03, 10, 26)), trimMat);
-      belt.rotation.x = Math.PI / 2;
-      belt.position.y = 0.88;
-      bodyGroup.add(belt);
-
-      const neckCollar = new THREE.Mesh(tg(new THREE.TorusGeometry(0.15, 0.02, 8, 24)), trimMat);
-      neckCollar.rotation.x = Math.PI / 2;
-      neckCollar.position.y = 1.22;
-      bodyGroup.add(neckCollar);
-
-      const armGeo = tg(new THREE.CylinderGeometry(0.052, 0.042, 0.48, 10));
-      [-0.25, 0.25].forEach((ax) => {
-        const arm = new THREE.Mesh(armGeo, skinMat);
-        arm.position.set(ax, 0.96, 0.02);
-        arm.rotation.z = ax < 0 ? 0.28 : -0.28;
-        bodyGroup.add(arm);
-      });
-
-      const neck = new THREE.Mesh(tg(new THREE.CylinderGeometry(0.068, 0.08, 0.16, 12)), skinMat);
-      neck.position.y = 1.28;
-      bodyGroup.add(neck);
-
-      const hair = new THREE.Mesh(
-        tg(new THREE.SphereGeometry(0.225, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.62)),
-        hairMat
-      );
-      hair.position.set(0, 1.54, -0.02);
-      bodyGroup.add(hair);
-
-      const bun = new THREE.Mesh(tg(new THREE.SphereGeometry(0.105, 16, 14)), hairMat);
-      bun.position.set(0, 1.62, -0.22);
-      bodyGroup.add(bun);
-
-      headY = 1.5;
-    } else if (style === 'male') {
-      const legGeo = tg(new THREE.CylinderGeometry(0.095, 0.082, 0.62, 12));
-      const shoeGeo = tg(new THREE.BoxGeometry(0.14, 0.075, 0.24));
-      [-0.125, 0.125].forEach((lx) => {
-        const leg = new THREE.Mesh(legGeo, outfitMat);
-        leg.position.set(lx, 0.34, 0);
-        bodyGroup.add(leg);
-        const shoe = new THREE.Mesh(shoeGeo, shoeMat);
-        shoe.position.set(lx, 0.04, 0.04);
-        bodyGroup.add(shoe);
-      });
-
-      const torso = new THREE.Mesh(tg(new THREE.CylinderGeometry(0.285, 0.22, 0.62, 22)), outfitMat);
-      torso.scale.set(1.06, 1, 0.78);
-      torso.position.y = 0.92;
-      bodyGroup.add(torso);
-
-      const chestCap = new THREE.Mesh(
-        tg(new THREE.SphereGeometry(0.285, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5)),
-        outfitMat
-      );
-      chestCap.scale.set(1.06, 0.34, 0.78);
-      chestCap.position.y = 1.22;
-      bodyGroup.add(chestCap);
-
-      const shGeo = tg(new THREE.SphereGeometry(0.105, 14, 12));
-      [-0.275, 0.275].forEach((sx) => {
-        const sh = new THREE.Mesh(shGeo, outfitMat);
-        sh.scale.set(1, 0.88, 0.9);
-        sh.position.set(sx, 1.2, 0);
-        bodyGroup.add(sh);
-      });
-
-      const shirt = new THREE.Mesh(tg(new THREE.BoxGeometry(0.15, 0.34, 0.06)), shirtMat);
-      shirt.position.set(0, 1.07, 0.2);
-      bodyGroup.add(shirt);
-
-      const tie = new THREE.Mesh(tg(new THREE.ConeGeometry(0.036, 0.24, 4)), trimMat);
-      tie.rotation.z = Math.PI;
-      tie.position.set(0, 1.08, 0.232);
-      bodyGroup.add(tie);
-
-      const belt = new THREE.Mesh(tg(new THREE.CylinderGeometry(0.228, 0.228, 0.055, 20)), trimMat);
-      belt.scale.set(1.06, 1, 0.78);
-      belt.position.y = 0.64;
-      bodyGroup.add(belt);
-
-      const sleeveGeo = tg(new THREE.CylinderGeometry(0.072, 0.058, 0.54, 10));
-      const handGeo = tg(new THREE.SphereGeometry(0.052, 10, 10));
-      [-0.31, 0.31].forEach((ax) => {
-        const arm = new THREE.Mesh(sleeveGeo, outfitMat);
-        arm.position.set(ax, 0.94, 0.01);
-        arm.rotation.z = ax < 0 ? 0.14 : -0.14;
-        bodyGroup.add(arm);
-        const hand = new THREE.Mesh(handGeo, skinMat);
-        hand.position.set(ax * 1.12, 0.66, 0.02);
-        bodyGroup.add(hand);
-      });
-
-      const neck = new THREE.Mesh(tg(new THREE.CylinderGeometry(0.082, 0.092, 0.14, 12)), skinMat);
-      neck.position.y = 1.3;
-      bodyGroup.add(neck);
-
-      const hair = new THREE.Mesh(
-        tg(new THREE.SphereGeometry(0.228, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52)),
-        hairMat
-      );
-      hair.position.set(0, 1.56, -0.015);
-      bodyGroup.add(hair);
-
-      headY = 1.52;
+    if (style !== 'classic') {
+      human = buildHumanBody({ kind: style, parent: bodyGroup, outfitMat, trimMat, skinMat, hairMat, shirtMat, shoeMat, tg, tm });
+      human.animate(0, 0);
     } else {
       const profile = [
         new THREE.Vector2(0, 0),
@@ -990,22 +876,30 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
       headY = 1.48;
     }
 
-    const head = new THREE.Mesh(
-      tg(new THREE.SphereGeometry(0.215, 24, 20)),
-      style === 'classic' && !prefs.photoDataUrl ? outfitMat : skinMat
-    );
-    head.position.y = headY;
-    bodyGroup.add(head);
+    // The head group carries the photo and accessories so they fit either body
+    let headGroup;
+    if (human) {
+      headGroup = new THREE.Group();
+      headGroup.scale.setScalar(0.62);
+      if (prefs.photoDataUrl) headGroup.position.z = 0.04; // keep the photo in front of the face
+      human.head.add(headGroup);
+      headY = 0;
+    } else {
+      headGroup = bodyGroup;
+      const head = new THREE.Mesh(tg(new THREE.SphereGeometry(0.215, 24, 20)), prefs.photoDataUrl ? skinMat : outfitMat);
+      head.position.y = headY;
+      bodyGroup.add(head);
+    }
 
     if (prefs.photoDataUrl) {
       const bezel = new THREE.Mesh(tg(new THREE.TorusGeometry(0.245, 0.026, 12, 36)), trimMat);
       bezel.position.set(0, headY, 0.21);
-      bodyGroup.add(bezel);
+      headGroup.add(bezel);
 
       const backDisc = new THREE.Mesh(tg(new THREE.CircleGeometry(0.242, 32)), trimMat);
       backDisc.position.set(0, headY, 0.198);
       backDisc.rotation.y = Math.PI;
-      bodyGroup.add(backDisc);
+      headGroup.add(backDisc);
 
       const myVer = buildVersion;
       const img = new Image();
@@ -1020,7 +914,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
           tm(new THREE.MeshBasicMaterial({ map: photoTex }))
         );
         disc.position.set(0, headY, 0.214);
-        bodyGroup.add(disc);
+        headGroup.add(disc);
       };
       img.src = prefs.photoDataUrl;
     } else if (style === 'classic') {
@@ -1038,19 +932,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
       );
       visor.rotation.y = Math.PI / 2;
       visor.position.set(0, headY, 0.065);
-      bodyGroup.add(visor);
-    } else {
-      const eyeMat = tm(new THREE.MeshBasicMaterial({ color: '#141726' }));
-      const eyeGeo = tg(new THREE.SphereGeometry(0.024, 10, 10));
-      [-0.072, 0.072].forEach((ex) => {
-        const eye = new THREE.Mesh(eyeGeo, eyeMat);
-        eye.position.set(ex, headY + 0.025, 0.195);
-        bodyGroup.add(eye);
-      });
-      const smile = new THREE.Mesh(tg(new THREE.TorusGeometry(0.048, 0.008, 6, 16, Math.PI)), eyeMat);
-      smile.rotation.z = Math.PI;
-      smile.position.set(0, headY - 0.045, 0.198);
-      bodyGroup.add(smile);
+      headGroup.add(visor);
     }
 
     if (prefs.accessory === 'headset') {
@@ -1060,7 +942,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
         tm(new THREE.MeshStandardMaterial({ color: '#1c2036', metalness: 0.7, roughness: 0.28 }))
       );
       band.position.set(0, headY + 0.02, 0);
-      bodyGroup.add(band);
+      headGroup.add(band);
 
       const cupGeo = tg(new THREE.CylinderGeometry(0.068, 0.068, 0.045, 14));
       const cupMat = tm(new THREE.MeshStandardMaterial({ color: '#5b5fc7', metalness: 0.5, roughness: 0.3, emissive: '#22266b', emissiveIntensity: 0.4 }));
@@ -1068,7 +950,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
         const cup = new THREE.Mesh(cupGeo, cupMat);
         cup.rotation.z = Math.PI / 2;
         cup.position.set(cx, headY + 0.01, 0);
-        bodyGroup.add(cup);
+        headGroup.add(cup);
       });
 
       const boom = new THREE.Mesh(
@@ -1078,7 +960,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
       boom.rotation.x = Math.PI / 2;
       boom.rotation.z = -0.35;
       boom.position.set(0.2, headY - 0.055, 0.11);
-      bodyGroup.add(boom);
+      headGroup.add(boom);
     } else if (prefs.accessory === 'halo') {
       haloMesh = new THREE.Mesh(
         tg(new THREE.TorusGeometry(0.24, 0.022, 10, 32)),
@@ -1086,7 +968,7 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
       );
       haloMesh.rotation.x = Math.PI / 2;
       haloMesh.position.y = headY + 0.35;
-      bodyGroup.add(haloMesh);
+      headGroup.add(haloMesh);
     }
   }
 
@@ -1096,6 +978,11 @@ function createAvatar(name, glowTex, initialPrefs = DEFAULT_AVATAR_PREFS, role =
     group,
     bodyGroup,
     getHalo: () => haloMesh,
+    animate(phase, speed) {
+      if (!human) return;
+      bodyGroup.position.y *= 0.3;
+      human.animate(phase, speed);
+    },
     aura,
     setName(nextName, nextRole = role) {
       const old = plateMat.map;
@@ -2295,23 +2182,15 @@ export function createAtriumScene(container, options = {}) {
       person.add(shoe);
     });
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), sMat);
-    head.position.set(0, 1.28, -0.1);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.066, 0.12, 14), sMat);
+    neck.position.set(0, 1.13, -0.1);
+    person.add(neck);
+
+    const head = buildHumanHead({ skinMat: sMat, hairMat: hMat, longHair: style === 'female' });
+    head.scale.setScalar(1.12);
+    head.position.set(0, 1.3, -0.1);
     head.rotation.x = -0.14;
     person.add(head);
-
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.19, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      hMat
-    );
-    hair.position.set(0, 1.33, -0.12);
-    person.add(hair);
-    if (style === 'female') {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), hMat);
-      bun.name = 'bun';
-      bun.position.set(0, 1.36, -0.29);
-      person.add(bun);
-    }
 
     const plate = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -2344,7 +2223,7 @@ export function createAtriumScene(container, options = {}) {
       unit,
       plate,
       skinMat: sMat,
-      bun: person.getObjectByName('bun'),
+      longHair: head.getObjectByName('longHair'),
       head,
       person,
       leftArm,
@@ -2712,10 +2591,10 @@ export function createAtriumScene(container, options = {}) {
       const seat = col ? null : seatedMembers[i - colleagues.length];
       (col ? col.avatar.group : seat.unit).visible = Boolean(m);
       if (!liveMembersApplied) {
-        if (col) col.avatar.applyPrefs({ ...col.cfg.prefs, style: 'classic', accessory: 'headset' });
+        if (col) col.avatar.applyPrefs({ ...col.cfg.prefs, style: 'person', skin: 'honey', accessory: 'none' });
         else {
-          seat.skinMat.color.set('#b9c4f5');
-          if (seat.bun) seat.bun.visible = false;
+          seat.skinMat.color.set(getSkinOption('honey').hex);
+          seat.longHair.visible = false;
         }
       }
       if (!m) continue;
@@ -3202,6 +3081,7 @@ export function createAtriumScene(container, options = {}) {
       walkCycle += dt * (speedNorm > 0.05 ? 9.5 : 2.1);
       avatar.bodyGroup.position.y = speedNorm > 0.05 ? Math.abs(Math.sin(walkCycle)) * 0.08 : Math.sin(walkCycle) * 0.035;
       avatar.bodyGroup.rotation.x = speedNorm * 0.09;
+      avatar.animate(walkCycle, speedNorm);
       const h = avatar.getHalo();
       if (h) h.rotation.z = t * 1.4;
 
@@ -3311,6 +3191,7 @@ export function createAtriumScene(container, options = {}) {
       gp.y += (getFloorHeight(gp.x, gp.z) + col.hopOffset - gp.y) * Math.min(1, dt * 10);
       col.walkCycle += dt * (sn > 0.1 ? 6.8 : 2.0);
       col.avatar.bodyGroup.position.y = sn > 0.1 ? Math.abs(Math.sin(col.walkCycle)) * 0.065 : Math.sin(col.walkCycle) * 0.03;
+      col.avatar.animate(col.walkCycle, sn);
       const gh = col.avatar.getHalo();
       if (gh) gh.rotation.z = t * 1.15 + i;
     }

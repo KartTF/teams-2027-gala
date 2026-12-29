@@ -1,9 +1,10 @@
-const STORAGE_KEY = 'teams_2027_avatar_v1';
+const STORAGE_KEY = 'teams_2027_avatar_v2';
 
 export const AVATAR_STYLES = [
-  { id: 'classic', label: 'Classic' },
+  { id: 'person', label: 'Business' },
   { id: 'female', label: 'Female' },
   { id: 'male', label: 'Male' },
+  { id: 'classic', label: 'Robot' },
 ];
 
 // Modern Microsoft Teams / Fluent enterprise palette
@@ -31,9 +32,9 @@ export const ACCESSORIES = [
 ];
 
 export const DEFAULT_AVATAR_PREFS = {
-  style: 'classic',
+  style: 'person',
   outfit: 'indigo',
-  skin: 'warm',
+  skin: 'honey',
   accessory: 'headset',
   photoDataUrl: '',
 };
