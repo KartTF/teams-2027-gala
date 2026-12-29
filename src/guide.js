@@ -38,6 +38,10 @@ export function initGuide({ onContinue, team = [], getFilm }) {
   let touring = false;
   let raf = 0;
   let last = 0;
+  let ready = false; // true once the 3D atrium behind this page has loaded
+  let waiting = false;
+  const button = document.getElementById('guide-continue');
+  const buttonText = button.textContent;
 
   const routeLength = route.getTotalLength();
 
@@ -110,6 +114,7 @@ export function initGuide({ onContinue, team = [], getFilm }) {
   });
 
   function showFilm() {
+    if (!ready) return;
     const film = getFilm();
     document.getElementById('guide-film').textContent = film.open ? 'Now showing.' : `Starts ${film.when}.`;
   }
@@ -122,7 +127,7 @@ export function initGuide({ onContinue, team = [], getFilm }) {
     route = routes[routes.indexOf(route) ? 0 : 1]; // show the other side next time
     tour = 0;
     target = null;
-    touring = !calm;
+    touring = ready && !calm;
     last = performance.now();
     showFilm();
     window.clearInterval(filmTimer);
@@ -145,9 +150,23 @@ export function initGuide({ onContinue, team = [], getFilm }) {
     window.setTimeout(() => root.classList.add('hidden'), instant || calm ? 0 : 450);
   }
 
-  document.getElementById('guide-continue').addEventListener('click', () => {
+  function goOn() {
     close();
     onContinue();
+  }
+  button.addEventListener('click', () => {
+    if (ready) return goOn();
+    waiting = true;
+    button.textContent = 'Opening the atrium…';
   });
-  return { open, close };
+
+  function setReady() {
+    ready = true;
+    button.textContent = buttonText;
+    showFilm();
+    if (waiting) return goOn();
+    last = performance.now();
+    touring = !calm && !held.size && !target && pos.x === START.x && pos.z === START.z;
+  }
+  return { open, close, setReady };
 }

@@ -747,6 +747,7 @@ function applyTeamsFrameContext(frameContext) {
 if (state.leadership.isConfigure) {
   $('entry-overlay').classList.add('hidden');
   $('hud').classList.add('hidden');
+  $('guide').classList.add('hidden');
   $('teams-config-screen').classList.remove('hidden');
   $('cfg-company').value = state.leadership.company;
   $('cfg-leader').value = state.leadership.hasCustomLeader ? state.leadership.leader : 'Akash Jain & Ranjana Jain';
@@ -770,7 +771,22 @@ if (state.leadership.isConfigure) {
   });
 } else {
   (async () => {
+    // Show the guide first, then load the 3D atrium behind it
+    let guide = null;
+    if (!$('guide').classList.contains('hidden')) {
+      guide = initGuide({
+        team: state.leadership.team,
+        getFilm: () => {
+          const at = formatIstDateTime(premiereConfig.releaseAtMs);
+          return { open: isVideoUnlocked(), when: at ? `${at.datePart.replace(/ \d{4}$/, '')} at ${at.timePart} IST` : premiereConfig.badgeLabel };
+        },
+        onContinue: () => $('entry-avatar-name').focus({ preventScroll: true }),
+      });
+      $('entry-guide-btn').addEventListener('click', guide.open);
+      guide.open();
+    }
     premiereConfig = await loadPremiereConfig();
+    await new Promise((done) => window.setTimeout(done, 30)); // let the guide paint
     applyLeadershipUI(state.leadership);
     updateAvatarPhotoUI();
     syncAudioUI();
@@ -787,18 +803,8 @@ if (state.leadership.isConfigure) {
       enterTheater({ directClick: false });
     } else if (state.leadership.view === 'avatar') {
       openAvatarStudio();
-    } else {
-      const guide = initGuide({
-        team: state.leadership.team,
-        getFilm: () => {
-          const at = formatIstDateTime(premiereConfig.releaseAtMs);
-          return { open: isVideoUnlocked(), when: at ? `${at.datePart.replace(/ \d{4}$/, '')} at ${at.timePart} IST` : premiereConfig.badgeLabel };
-        },
-        onContinue: () => $('entry-avatar-name').focus({ preventScroll: true }),
-      });
-      $('entry-guide-btn').addEventListener('click', guide.open);
-      guide.open();
     }
+    guide?.setReady();
 
     // Automatically read Teams context, theme, meeting frameContext & notify native splash complete
     initTeamsContext({ onThemeChange: applyTeamsTheme }).then((ctx) => {
