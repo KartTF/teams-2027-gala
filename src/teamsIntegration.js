@@ -19,11 +19,11 @@ export function parseTeamNames(text) {
   const team = [];
   for (const entry of String(text || '').split(/[\n;,]+/)) {
     const [rawName, ...rest] = entry.replace(/<[^>]*>/g, '').split(/\s+[-–—]\s+/);
-    const name = clean(rawName, 22);
+    const name = clean(rawName, 28);
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
     team.push({ name, role: clean(rest.join(' '), 24) });
-    if (team.length === 60) break;
+    if (team.length === 150) break;
   }
   return team;
 }

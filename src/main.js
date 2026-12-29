@@ -32,6 +32,11 @@ const $ = (id) => document.getElementById(id);
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 const initialLeadership = readLeadershipFromUrl();
+// A different mix for every visitor, so a big team is not always led by the same few people
+for (let i = initialLeadership.team.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [initialLeadership.team[i], initialLeadership.team[j]] = [initialLeadership.team[j], initialLeadership.team[i]];
+}
 const NEW_YEAR_2027_MS = new Date('2027-01-01T00:00:00+05:30').getTime();
 const DEFAULT_PREMIERE_CONFIG = {
   releaseAtMs: NEW_YEAR_2027_MS,
@@ -119,7 +124,7 @@ function showSharedTeam() {
     sceneApi.setTeamMembers(pickVisible(members, sceneApi.memberSlots, turn++));
   };
   show();
-  sharedTeamTimer = window.setInterval(show, 60000);
+  sharedTeamTimer = window.setInterval(show, 20000); // a big team all gets a turn within a few minutes
 }
 let toastTimer = null;
 
@@ -142,7 +147,7 @@ function syncAudioUI() {
 }
 
 function updateAvatarName(name) {
-  const val = clean(name, 22) || 'Colleague';
+  const val = clean(name, 28) || 'Colleague';
   state.avatarName = val;
   $('avatar-pill-name').textContent = val;
   $('entry-avatar-name').value = val === 'Colleague' ? '' : val;
@@ -378,7 +383,7 @@ function initEvents() {
   });
 
   $('studio-name-input').addEventListener('input', () => {
-    const val = clean($('studio-name-input').value, 22) || 'Colleague';
+    const val = clean($('studio-name-input').value, 28) || 'Colleague';
     state.avatarName = val;
     $('avatar-pill-name').textContent = val;
     $('studio-photo-initial').textContent = (val[0] || 'C').toUpperCase();
