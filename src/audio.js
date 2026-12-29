@@ -1,4 +1,4 @@
-const MUTE_STORAGE_KEY = 'teams_2027_audio_muted_v2';
+const MUSIC_LEVEL = 0.95;
 
 // Energetic 120 BPM corporate New Year celebration progression: A -> F#m -> D -> E
 const BPM = 120;
@@ -38,11 +38,7 @@ export function createAtriumAudio() {
   let isPlaying = false;
   let isMuted = false;
 
-  try {
-    isMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
-  } catch {
-    isMuted = false;
-  }
+  // Every visit starts with music on. The choice lasts for this visit only.
   let preferMuted = isMuted;
 
   function ensureContext() {
@@ -61,7 +57,7 @@ export function createAtriumAudio() {
     compressor.release.value = 0.18;
 
     masterGain = ctx.createGain();
-    masterGain.gain.value = isMuted ? 0 : 0.72;
+    masterGain.gain.value = isMuted ? 0 : MUSIC_LEVEL;
 
     compressor.connect(masterGain);
     masterGain.connect(ctx.destination);
@@ -228,7 +224,7 @@ export function createAtriumAudio() {
       if (masterGain) {
         const t = audioCtx.currentTime;
         masterGain.gain.cancelScheduledValues(t);
-        masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.72, t + 0.25);
+        masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : MUSIC_LEVEL, t + 0.25);
       }
       beginLoop();
     };
@@ -240,14 +236,7 @@ export function createAtriumAudio() {
   // Only the visitor's own choice is remembered. The film pauses music with { remember: false }.
   function setMuted(muted, { remember = true } = {}) {
     isMuted = Boolean(muted);
-    if (remember) {
-      preferMuted = isMuted;
-      try {
-        window.localStorage.setItem(MUTE_STORAGE_KEY, String(isMuted));
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    if (remember) preferMuted = isMuted;
     if (!ctx || !masterGain) {
       if (!isMuted) start();
       return isMuted;
@@ -255,7 +244,7 @@ export function createAtriumAudio() {
     const apply = () => {
       const t = ctx.currentTime;
       masterGain.gain.cancelScheduledValues(t);
-      masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.72, t + 0.2);
+      masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : MUSIC_LEVEL, t + 0.2);
       if (!isMuted && !isPlaying) beginLoop();
     };
     if (ctx.state === 'suspended' && !isMuted) ctx.resume().then(apply).catch(() => {});
@@ -318,8 +307,14 @@ export function createAtriumAudio() {
     else audioCtx.resume().then(trigger).catch(() => {});
   }
 
+  /** Browsers can pause sound until the visitor clicks. Call this on any click or key press. */
+  function wake() {
+    if (!isMuted && (!ctx || ctx.state !== 'running' || !isPlaying)) start();
+  }
+
   return {
     start,
+    wake,
     setMuted,
     toggleMute: () => setMuted(!isMuted),
     restorePreference: () => setMuted(preferMuted, { remember: false }),

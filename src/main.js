@@ -527,6 +527,12 @@ function initEvents() {
     }
   };
 
+  ['pointerdown', 'keydown'].forEach((type) =>
+    window.addEventListener(type, () => {
+      if (state.entered) audioApi.wake();
+    })
+  );
+
   $('watch-video-btn').addEventListener('click', () => enterTheater({ directClick: true }));
 
   $('video-play-btn').addEventListener('click', () => {
