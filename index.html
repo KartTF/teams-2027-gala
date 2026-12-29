@@ -78,7 +78,67 @@
             </svg>
           </button>
         </div>
+        <button type="button" id="entry-guide-btn" class="entry-guide-link">See the guide again</button>
         <p class="entry-credit">Concept &amp; Design by <span>Karthikeyan</span></p>
+      </div>
+    </section>
+
+    <!-- First page: how to use the atrium -->
+    <section id="guide" class="guide hidden" tabindex="-1" aria-label="Guide to the atrium">
+      <div class="guide-text">
+        <img src="./technofocus-logo-light.png" alt="Technofocus" class="guide-logo" />
+        <h1>Find your way around the 2027 Atrium</h1>
+        <ol class="guide-steps">
+          <li class="guide-step" data-step="1">
+            <span class="guide-num">1</span>
+            <h2>Come in as yourself</h2>
+            <p>Type your name on the next page and choose your look.</p>
+          </li>
+          <li class="guide-step" data-step="2">
+            <span class="guide-num">2</span>
+            <h2>Walk around</h2>
+            <p>Use the <strong>arrow keys</strong>, or click the floor. On a phone, drag the round <strong>Move</strong> button. Both sides lead to the theater.</p>
+          </li>
+          <li class="guide-step" data-step="3">
+            <span class="guide-num">3</span>
+            <h2>Find your colleagues</h2>
+            <p><span id="guide-team"></span>Click anyone to say hello.</p>
+          </li>
+          <li class="guide-step" data-step="4">
+            <span class="guide-num">4</span>
+            <h2>Watch the 2027 film</h2>
+            <p>Click <strong>2027 Premiere</strong> to go to the theater. <span class="film-time" id="guide-film"></span> No sound? Click <strong>Sound On</strong>.</p>
+          </li>
+          <li class="guide-step" data-step="5">
+            <span class="guide-num">5</span>
+            <h2>Celebrate at the centre</h2>
+            <p>Press <strong>Space</strong> to cheer or click <strong>Fireworks</strong>. Click <strong>Snap</strong> to save a picture.</p>
+          </li>
+        </ol>
+        <div class="guide-go">
+          <button type="button" id="guide-continue">Choose your name and look</button>
+          <p>Best on a laptop, with sound on.</p>
+        </div>
+      </div>
+      <div class="guide-map">
+        <svg viewBox="-20 -43 40 63" role="img" aria-label="Map of the atrium: you start at the entrance, the 2027 numerals are in the centre, and a bridge leads to the theater">
+          <circle class="room" cx="0" cy="-31" r="10.6" />
+          <circle class="room" cx="0" cy="0" r="18.6" />
+          <rect x="-2.6" y="-21.4" width="5.2" height="4" fill="#171d3f" />
+          <path d="M-2.6 -20.6V-18.3M2.6 -20.6V-18.3" stroke="#3d4a8f" stroke-width="0.22" />
+          <circle class="ring" r="10.9" /><circle class="ring" r="6.85" />
+          <path class="panel" d="M-16.36 -1.14 A16.4 16.4 0 0 1 -15.68 -4.79" /><path class="panel" d="M-15.41 -5.61 A16.4 16.4 0 0 1 -13.75 -8.93" /><path class="panel" d="M-13.27 -9.64 A16.4 16.4 0 0 1 -10.76 -12.38" /><path class="panel" d="M-10.10 -12.92 A16.4 16.4 0 0 1 -6.93 -14.86" /><path class="panel" d="M6.93 -14.86 A16.4 16.4 0 0 1 10.10 -12.92" /><path class="panel" d="M10.76 -12.38 A16.4 16.4 0 0 1 13.27 -9.64" /><path class="panel" d="M13.75 -8.93 A16.4 16.4 0 0 1 15.41 -5.61" /><path class="panel" d="M15.68 -4.79 A16.4 16.4 0 0 1 16.36 -1.14" />
+          <rect class="screen" x="-6" y="-38.6" width="12" height="0.9" rx="0.3" />
+          <circle class="seat" cx="-3.8" cy="-29.8" r="0.75" /><circle class="seat" cx="0" cy="-30.2" r="0.75" /><circle class="seat" cx="3.8" cy="-29.8" r="0.75" /><circle class="seat" cx="-6" cy="-26.8" r="0.75" /><circle class="seat" cx="-2.6" cy="-27" r="0.75" /><circle class="seat" cx="2.6" cy="-27" r="0.75" /><circle class="seat" cx="6" cy="-26.8" r="0.75" />
+          <text x="0" y="-33.6" font-size="1.7" font-weight="600">Theater</text>
+          <text x="0" y="1.75" font-size="5.2" font-weight="700" letter-spacing="0.1" style="fill:#f3c969">2027</text>
+          <text x="0" y="18" font-size="1.15" style="fill:#aab6e4">Entrance</text>
+          <path class="route" id="guide-route-left" /><path class="route" id="guide-route-right" />
+          <g class="pin" data-step="1" transform="translate(0 15.6)"><circle r="1.45" /><text y="0.56">1</text></g><g class="pin" data-step="2" transform="translate(0 10.8)"><circle r="1.45" /><text y="0.56">2</text></g><g class="pin" data-step="3" transform="translate(11.2 -2.2)"><circle r="1.45" /><text y="0.56">3</text></g><g class="pin" data-step="3" transform="translate(-11.2 -2.2)"><circle r="1.45" /><text y="0.56">3</text></g><g class="pin" data-step="4" transform="translate(0 -24.6)"><circle r="1.45" /><text y="0.56">4</text></g><g class="pin" data-step="5" transform="translate(0 5.2)"><circle r="1.45" /><text y="0.56">5</text></g>
+          <g id="guide-walker" class="walker"><circle r="1" cy="-1.5" /><path d="M-1.25 1.6V0.6A1.25 1.25 0 0 1 1.25 0.6V1.6Z" /></g>
+        </svg>
+        <p class="guide-try">Try it: move the gold figure</p>
+        <div class="guide-keys" aria-hidden="true"><span data-key="up">↑</span><span data-key="left">←</span><span data-key="down">↓</span><span data-key="right">→</span></div>
       </div>
     </section>
 
