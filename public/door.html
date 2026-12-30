@@ -255,27 +255,41 @@ dd { font-size: clamp(16px, 1.45vw, 22px); line-height: 1.4; color: var(--soft);
   tick();
   setInterval(tick, 250);
 
-  // Gold dust drifting out of the doorway
-  var c = $('canvas'), x = c.getContext('2d'), dust = [], last = 0;
+  // Musical notes floating out of the doorway: a few through the gap, many once the door is open
+  var c = $('canvas'), x = c.getContext('2d'), notes = [], last = 0, wait = 0;
+  var SHAPES = [
+    // quaver, crotchet, beamed pair (drawn around 0,0 in a box about 20 units tall)
+    new Path2D('M-1.5 7a3.6 2.8 -20 1 1 -1.2 -2.6V-11h1.9c.5 3.6 5.6 4.8 4.4 10.4C3 -3.4 1.3 -4.6 .4 -5V5.6C.4 6.200 -.4 6.900 -1.500 7Z'),
+    new Path2D('M.4 5.600A3.700 2.900 -20 1 1 -1.500 3.900V-11H.4Z'),
+    new Path2D('M-4.600 5.900A3.300 2.600 -20 1 1 -6.300 4.200V-9.200L6.300 -11.500V3.800A3.300 2.600 -20 1 1 4.600 2.200V-6.200L-4.600 -4.500Z')
+  ];
+  var TINTS = ['#ffe9b0', '#f3c969', '#ffd98a', '#ffffff'];
   function size() { var d = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); }
   addEventListener('resize', size); size();
-  function born(p) {
-    var r = $('.light').getBoundingClientRect();
-    p.x = isOpen ? r.left + Math.random() * r.width : r.left + (Math.random() < 0.7 ? 0 : Math.random() * r.width);
-    p.y = r.top + Math.random() * r.height; p.vx = (Math.random() - (isOpen ? 0.5 : 0.85)) * 46; p.vy = 6 + Math.random() * 26;
-    p.r = 0.8 + Math.random() * 2; p.life = p.max = 3 + Math.random() * 4; return p;
+  function born() {
+    var r = $('.light').getBoundingClientRect(), u = Math.max(0.75, Math.min(1.25, r.height / 520));
+    return {
+      x: isOpen ? r.left + r.width * (0.1 + Math.random() * 0.8) : r.left - 4 + Math.random() * 8,
+      y: r.top + r.height * (isOpen ? 0.25 + Math.random() * 0.7 : 0.1 + Math.random() * 0.8),
+      vx: (isOpen ? -115 + Math.random() * 150 : -26 - Math.random() * 40) * u, vy: (-20 - Math.random() * 38) * u,
+      s: (0.95 + Math.random() * 0.85) * u, p: Math.random() * 6.3, w: 1.3 + Math.random() * 1.4,
+      k: Math.floor(Math.random() * 3), c: TINTS[Math.floor(Math.random() * 4)], age: 0, life: 4.5 + Math.random() * 3
+    };
   }
   function draw(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!going) {
       x.clearRect(0, 0, innerWidth, innerHeight);
-      var want = isOpen ? 90 : 16;
-      if (dust.length < want && Math.random() < 0.4) dust.push(born({}));
-      dust = dust.filter(function (p) {
-        p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-        if (p.life <= 0) { if (dust.length > want) return false; born(p); }
-        x.globalAlpha = Math.sin(Math.PI * p.life / p.max) * 0.85; x.fillStyle = '#ffe9b0';
-        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); return true;
+      wait -= dt;
+      if (wait <= 0) { notes.push(born()); wait = isOpen ? (playing ? 0.13 : 0.24) : (playing ? 0.42 : 0.95); }
+      notes = notes.filter(function (n) {
+        n.age += dt; if (n.age > n.life) return false;
+        n.x += (n.vx + Math.sin(n.age * n.w + n.p) * 16) * dt; n.y += n.vy * dt;
+        x.save();
+        x.globalAlpha = Math.min(1, n.age * 2.2, (n.life - n.age) / 1.6) * 0.92;
+        x.translate(n.x, n.y); x.rotate(Math.sin(n.age * n.w + n.p) * 0.3); x.scale(n.s, n.s);
+        x.fillStyle = n.c; x.fill(SHAPES[n.k]); x.restore();
+        return true;
       });
     }
     requestAnimationFrame(draw);
