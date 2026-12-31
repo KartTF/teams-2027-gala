@@ -14,7 +14,6 @@ import {
 } from './teamsIntegration.js';
 import { initGuide } from './guide.js';
 import { startLiveMembers, pickVisible } from './teamsMembers.js';
-import { buildKudosWallItems } from './kudosWall.js';
 import {
   AVATAR_STYLES,
   OUTFIT_COLORS,
@@ -52,7 +51,7 @@ const state = {
   avatarPrefs: loadAvatarPrefs(),
   cameraMode: 'walk',
   entered: false,
-  kudosItems: buildKudosWallItems(initialLeadership),
+  kudosItems: [], // no message board on the stage
 };
 const isVideoUnlocked = () =>
   state.leadership.isPreview || premiereConfig.unlockNow || Date.now() >= premiereConfig.releaseAtMs;
@@ -193,20 +192,24 @@ function updateAvatarPhotoUI() {
   }
 }
 
+// A plain greeting from the site itself. It is never signed with anyone's name, whatever the link says,
+// so nobody is quoted saying something they did not say.
+const GREETING = 'Happy New Year 2027! Look around, find your colleagues and enjoy the celebration.';
+
 function applyLeadershipUI(d) {
   document.title = `${d.company} — New Year 2027 Virtual Atrium`;
   $('entry-company-badge').textContent = `${d.company} · New Year 2027`;
-  $('entry-message').textContent = `"${d.msg}"`;
-  $('entry-leader').textContent = `— ${d.leader}, ${d.role}`;
   $('hud-company-name').textContent = d.company;
-  $('card-company').textContent = `${d.company} · Leadership`;
-  $('card-body').textContent = `"${d.msg}"`;
-  $('card-from').textContent = `— ${d.leader}, ${d.role}`;
+  $('card-company').textContent = d.company;
   $('studio-msg-company').textContent = `${d.company.toUpperCase()} · 2027`;
-  $('studio-msg-body').textContent = `"${d.msg}"`;
-  $('studio-msg-from').textContent = `— ${d.leader}, ${d.role}`;
-  $('fallback-message').textContent = d.msg;
-  $('fallback-from').textContent = `— ${d.leader}, ${d.role}`;
+  ['entry-message', 'card-body', 'studio-msg-body', 'fallback-message'].forEach((id) => {
+    $(id).textContent = GREETING;
+  });
+  ['entry-leader', 'card-from', 'studio-msg-from', 'fallback-from'].forEach((id) => {
+    $(id).textContent = '';
+  });
+  $('avatar-message-box').setAttribute('aria-label', 'Greeting');
+  $('toggle-message-btn').style.display = 'none';
 }
 
 function showKudosInspector(item) {
@@ -658,8 +661,6 @@ function initEvents() {
     state.leadership = readLeadershipFromUrl(new URL(url).search, new URL(url).hash);
     showSharedTeam();
     applyLeadershipUI(state.leadership);
-    state.kudosItems = buildKudosWallItems(state.leadership);
-    sceneApi?.setKudosItems(state.kudosItems, { focusId: 'featured-leadership' });
     closeShareDrawer();
     showToast('Previewing updated leadership message');
   });
