@@ -25,6 +25,7 @@ import {
   processAvatarPhotoFile,
 } from './avatarPrefs.js';
 import { createAtriumAudio } from './audio.js';
+import { startLyrics } from './lyrics.js';
 import { createAtriumScene } from './scene/atriumScene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -107,6 +108,14 @@ function syncTheaterControlsUI() {
 }
 
 const audioApi = createAtriumAudio();
+// The song's words show on the stage only: not on the welcome page, in the theater or behind an open panel
+startLyrics(() => {
+  const busy =
+    !state.entered ||
+    !$('theater-controls').classList.contains('hidden') ||
+    document.body.classList.contains('studio-open');
+  return busy ? null : audioApi.getSongTime();
+});
 let sceneApi = null;
 let enterTheater = () => {};
 let sharedTeamTimer = null;
@@ -143,8 +152,10 @@ function syncAudioUI() {
   btn.setAttribute('aria-pressed', String(!muted));
   $('audio-icon-on').classList.toggle('hidden', muted);
   $('audio-icon-off').classList.toggle('hidden', !muted);
-  $('audio-label').textContent = muted ? 'Muted' : 'Music';
+  $('audio-label').textContent = muted ? 'Muted' : 'Song';
+  btn.setAttribute('aria-label', 'Turn the song on or off');
 }
+syncAudioUI();
 
 function updateAvatarName(name) {
   const val = clean(name, 28) || 'Colleague';
@@ -458,7 +469,7 @@ function initEvents() {
     const muted = audioApi.toggleMute();
     syncAudioUI();
     if (!muted) audioApi.playChime();
-    showToast(muted ? 'Music muted' : 'Atrium music playing');
+    showToast(muted ? 'Song muted' : 'Song playing');
   });
 
   $('toggle-message-btn').addEventListener('click', () => {
@@ -515,7 +526,7 @@ function initEvents() {
           audioApi.setMuted(true, { remember: false });
           syncAudioUI();
           if (directClick) {
-            showToast('2027 Premiere playing with sound (music paused)');
+            showToast('2027 Premiere playing with sound (song paused)');
           }
         } else {
           if (fellBack && hadMusicOn) {
@@ -541,6 +552,16 @@ function initEvents() {
 
   $('watch-video-btn').addEventListener('click', () => enterTheater({ directClick: true }));
 
+  // Anyone already seated when the premiere opens gets the film with its sound, and the song pauses
+  if (!isVideoUnlocked()) {
+    const waitForPremiere = window.setInterval(() => {
+      if (!sceneApi?.getVideoState().released) return;
+      window.clearInterval(waitForPremiere);
+      const seated = !$('theater-controls').classList.contains('hidden') && $('video-modal').classList.contains('hidden');
+      if (state.entered && seated) enterTheater({ directClick: true });
+    }, 250);
+  }
+
   $('video-play-btn').addEventListener('click', () => {
     if (!isVideoUnlocked()) {
       showToast(`🔒 ${premiereConfig.subtitle}`);
@@ -560,11 +581,11 @@ function initEvents() {
     if (!muted) {
       audioApi.setMuted(true, { remember: false });
       syncAudioUI();
-      showToast('Video sound on (background music paused)');
+      showToast('Video sound on (song paused)');
     } else {
       audioApi.setMuted(false, { remember: false });
       syncAudioUI();
-      showToast('Video muted (background music resumed)');
+      showToast('Video muted (song playing)');
     }
   });
 
@@ -593,6 +614,8 @@ function initEvents() {
     const modalVideo = $('modal-video-el');
     modalVideo.pause();
     $('video-modal').classList.add('hidden');
+    // Back in the theater seat, the film on the big screen has its sound again
+    if (!$('theater-controls').classList.contains('hidden')) enterTheater({ directClick: true });
   });
 
   $('video-back-btn').addEventListener('click', () => {

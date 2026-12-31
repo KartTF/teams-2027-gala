@@ -1,5 +1,9 @@
 const MUSIC_LEVEL = 0.95;
 
+// "Blueprint of Grace", the Technofocus song, plays on repeat. The built-in music below is only a backup.
+const SONG_URL = './blueprint_of_grace.mp3';
+const SONG_LEVEL = 0.6;
+
 // Energetic 120 BPM corporate New Year celebration progression: A -> F#m -> D -> E
 const BPM = 120;
 const STEP_MS = (60 / BPM / 2) * 1000; // 8th-note grid = 250ms per step
@@ -40,6 +44,30 @@ export function createAtriumAudio() {
 
   // Every visit starts with music on. The choice lasts for this visit only.
   let preferMuted = isMuted;
+  let songGain = null;
+  let songFailed = false;
+  let songPauseTimer = null;
+
+  const song = new Audio();
+  song.loop = true;
+  song.preload = 'auto';
+  song.addEventListener('error', () => {
+    songFailed = true;
+    if (isPlaying && !isMuted) beginBackup();
+  });
+  song.src = SONG_URL;
+
+  function playSong() {
+    window.clearTimeout(songPauseTimer);
+    if (songFailed || isMuted || !song.paused) return;
+    song.play().catch((err) => {
+      // The browser wants a click first (wake() tries again), or the file cannot be played
+      if (err.name === 'NotSupportedError') {
+        songFailed = true;
+        beginBackup();
+      }
+    });
+  }
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -61,6 +89,10 @@ export function createAtriumAudio() {
 
     compressor.connect(masterGain);
     masterGain.connect(ctx.destination);
+    songGain = ctx.createGain();
+    songGain.gain.value = SONG_LEVEL;
+    ctx.createMediaElementSource(song).connect(songGain);
+    songGain.connect(masterGain);
     return ctx;
   }
 
@@ -210,16 +242,22 @@ export function createAtriumAudio() {
     triggerLeadPluck(note, now, stepInBar % 2 === 0 ? 0.115 : 0.08, 0.24);
   }
 
-  function beginLoop() {
-    if (isPlaying) return;
-    isPlaying = true;
+  function beginBackup() {
+    if (stepTimer) return;
     playStep();
     stepTimer = window.setInterval(playStep, STEP_MS);
+  }
+
+  function beginLoop() {
+    isPlaying = true;
+    if (songFailed) beginBackup();
+    else playSong();
   }
 
   function start() {
     const audioCtx = ensureContext();
     if (!audioCtx) return false;
+    playSong(); // inside the visitor's click, which some browsers require
     const activate = () => {
       if (masterGain) {
         const t = audioCtx.currentTime;
@@ -245,7 +283,9 @@ export function createAtriumAudio() {
       const t = ctx.currentTime;
       masterGain.gain.cancelScheduledValues(t);
       masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : MUSIC_LEVEL, t + 0.2);
-      if (!isMuted && !isPlaying) beginLoop();
+      window.clearTimeout(songPauseTimer);
+      if (isMuted) songPauseTimer = window.setTimeout(() => song.pause(), 260); // carries on from here later
+      else beginLoop();
     };
     if (ctx.state === 'suspended' && !isMuted) ctx.resume().then(apply).catch(() => {});
     else apply();
@@ -309,7 +349,7 @@ export function createAtriumAudio() {
 
   /** Browsers can pause sound until the visitor clicks. Call this on any click or key press. */
   function wake() {
-    if (!isMuted && (!ctx || ctx.state !== 'running' || !isPlaying)) start();
+    if (!isMuted && (!ctx || ctx.state !== 'running' || !isPlaying || (!songFailed && song.paused))) start();
   }
 
   return {
@@ -319,12 +359,14 @@ export function createAtriumAudio() {
     toggleMute: () => setMuted(!isMuted),
     restorePreference: () => setMuted(preferMuted, { remember: false }),
     isMuted: () => isMuted,
+    getSongTime: () => (songFailed || isMuted || song.paused ? null : song.currentTime),
     getState: () => ({ contextState: ctx ? ctx.state : 'uninitialized', isPlaying, isMuted }),
     playChime,
     playFireworkSound,
     dispose() {
       isPlaying = false;
       window.clearInterval(stepTimer);
+      song.pause();
       if (ctx) {
         ctx.close().catch(() => {});
         ctx = null;
